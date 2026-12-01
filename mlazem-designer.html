@@ -5045,6 +5045,46 @@ async function libNew(id){const b=MLIB.books[id],g=MLIB.grades.find(x=>x.id===b.
  const n=$('#mnNew');if(n)n.parentNode.insertBefore(mk(),n);else B.insertBefore(mk(),B.children[1]||null);
  const b=mk();b.style.margin='12px 0 0';B.appendChild(b);return p}})();
 
+/* ================= الملازم المنشورة (من «ملازم جاهزة») تظهر بمكانها حسب الصف والمادة + رابط المكتبة ================= */
+let MLRD=null,MLRD_T=0;
+const mlN=s=>String(s||'').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').toLowerCase().trim();
+const ML_ORD=[['اول','1','١','first'],['ثاني','2','٢','second'],['ثالث','3','٣','third'],['رابع','4','٤','fourth'],['خامس','5','٥','fifth'],['سادس','6','٦','sixth']];
+function mlGradeInfo(s){const t=mlN(s);const w=t.split(/[\s\-_/،,.]+/).map(x=>x.replace(/^ال/,'')).filter(Boolean);let o=null;
+ ML_ORD.forEach((a,i)=>{if(w.some(x=>a.some(y=>x===y||(y.length>=3&&x.startsWith(y)))))o=i+1;else if(a.slice(1).some(y=>new RegExp('(^|\\D)'+y+'(\\D|$)').test(t)))o=o||i+1});
+ const br=/علم|sci/.test(t)?'s':/ادب|lit/.test(t)?'l':null;const st=/ابتدا|prim/.test(t)?'p':/متوسط|mid|inter/.test(t)?'m':/اعداد|prep|sec/.test(t)?'s':null;return{o,br,st}}
+function mlGradeIds(s){const I=mlGradeInfo(s);if(!I.o||!MLIB)return[];return MLIB.grades.filter(g=>{const G=mlGradeInfo(g.n);if(G.o!==I.o)return false;
+  if(I.br)return g.st==='s'&&G.br===I.br;if(I.st)return g.st===I.st;return true}).map(g=>g.id)}
+const ML_SUBK=[['اللغة الإنكليزية',/انكليز|انجليز|english|انكلش|انگليز/],['اللغة العربية',/عربي|arab|قواعد|ادب عربي/],['الرياضيات',/رياضي|math/],['التربية الإسلامية',/اسلام|دين|islam/],['الفيزياء',/فيزيا|phys/],['الكيمياء',/كيميا|chem/],['الأحياء',/احيا|bio/],['العلوم',/علوم|science/],['الحاسوب',/حاسوب|كمبيوتر|حاسبه|comput/],['الاجتماعيات',/اجتماع/],['التاريخ',/تاريخ|hist/],['الجغرافية',/جغراف|geo/],['الاقتصاد',/اقتصاد|econ/]];
+function mlSub(s){const t=mlN(s);for(const [c,re] of ML_SUBK)if(re.test(t))return c;return null}
+async function mlReady(force){if(!force&&MLRD&&Date.now()-MLRD_T<120000)return MLRD;if(typeof FB==='undefined'||!FB||!FB.db)return MLRD||[];
+ try{const q=await FB.db.collection('ready').where('published','==',true).get();MLRD=q.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.type!=='cover');MLRD_T=Date.now()}catch(e){console.warn('ready',e)}return MLRD||[]}
+function mlReadyFor(gid,sub){return(MLRD||[]).filter(r=>{const gs=mlGradeIds(r.grade||'')||[];const gs2=gs.length?gs:mlGradeIds(r.title||'');if(!gs2.includes(gid))return false;const s=mlSub(r.subject||'')||mlSub(r.title||'');return sub==null?!s:s===sub})}
+{const _lo=libOpen;libOpen=async function(){const p=mlReady().then(()=>{try{if(!$('#obM').classList.contains('hidden')&&$('#obBody .mlst'))libSheet()}catch(_){}});await _lo.apply(this,arguments);return p}}
+{const _ls=libSheet;libSheet=function(){_ls.apply(this,arguments);try{const B=$('#obBody'),g=MLIB.grades.find(x=>x.id===ML_G);if(!B||!g)return;
+  B.querySelectorAll('.mls .mlb').forEach((btn,i)=>{const sub=g.subs[i];const rs=mlReadyFor(g.id,sub);if(!rs.length)return;const has=btn.dataset.b;
+   btn.classList.remove('soon');btn.style.setProperty('--c',rs[0].coverColor||'#1e5fa8');btn.querySelector('small').textContent='✅ '+(rs.length+(has?1:0)>1?(rs.length+(has?1:0))+' ملازم — اضغط للاختيار':'جاهزة — اضغط للفتح');
+   btn.onclick=()=>{if(!has&&rs.length===1)return readyOpen(rs[0]);mlPick(g,sub,rs,has)}});
+  // ملازم منشورة لهذا الصف بمادة مو موجودة بالقائمة
+  const ex=mlReadyFor(g.id,null).concat((MLRD||[]).filter(r=>{const s=mlSub(r.subject||'')||mlSub(r.title||'');return s&&!g.subs.includes(s)&&(mlGradeIds(r.grade||'').length?mlGradeIds(r.grade||''):mlGradeIds(r.title||'')).includes(g.id)}));
+  const box=B.querySelector('.mls');ex.forEach(r=>{const b=document.createElement('button');b.className='mlb';b.style.setProperty('--c',r.coverColor||'#1e5fa8');b.innerHTML=`<b>${esc(r.subject||r.title)}</b><small>✅ جاهزة — اضغط للفتح</small>`;b.onclick=()=>readyOpen(r);box.appendChild(b)});
+  try{const m=B.querySelector('.muted');const tot=Object.keys(MLIB.books).length+(MLRD||[]).length;if(m)m.innerHTML=m.innerHTML.replace(/\((\d+) ملزمة جاهزة/,'('+tot+' ملزمة جاهزة')}catch(_){}
+  if(!B.querySelector('.mlLink')){const L=document.createElement('div');L.className='mlLink';L.style.cssText='display:flex;gap:8px;margin-top:14px';
+   L.innerHTML='<button class="btn" style="flex:1;padding:12px;font-weight:900;background:#eef2ff;color:#3730a3;border:0;border-radius:12px">🔗 نسخ رابط الملازم الجاهزة</button><button class="btn wa" style="flex:1;padding:12px;font-weight:900;border-radius:12px">💬 إرسال واتساب</button>';
+   const [c,w]=L.querySelectorAll('button');c.onclick=()=>mlCopyLink();w.onclick=()=>{const u=mlLink();window.open('https://wa.me/?text='+encodeURIComponent('📚 الملازم الجاهزة — مصمم الملازم\nافتح الرابط وتدخل على الملازم الجاهزة مباشرة:\n'+u),'_blank')};B.appendChild(L)}}catch(e){console.warn(e)}}}
+function mlPick(g,sub,rs,libId){$('#obBody').innerHTML=`<div class="sheet-h"><b>📖 ${esc(sub)} — ${esc(g.n)}</b><button class="btn sm" onclick="libSheet()">‹ رجوع</button></div><div class="muted" style="margin-bottom:8px">اختار الملزمة:</div><div class="mls" id="mlPk"></div>`;
+ const P=$('#mlPk');if(libId){const b=document.createElement('button');b.className='mlb';b.innerHTML=`<b>${esc(MLIB.books[libId].title)}</b><small>📚 من المكتبة</small>`;b.onclick=()=>libPreview(libId);P.appendChild(b)}
+ rs.forEach(r=>{const b=document.createElement('button');b.className='mlb';b.style.setProperty('--c',r.coverColor||'#1e5fa8');b.innerHTML=`<b>${esc(r.title)}</b><small>📄 ${r.pages||''} صفحة</small>`;b.onclick=()=>readyOpen(r);P.appendChild(b)})}
+function mlLink(){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('lib',ML_G||'1');return u.toString()}
+async function mlCopyLink(){const u=mlLink();try{await navigator.clipboard.writeText(u);toast('✅ انسخ الرابط — ارسله لأي أستاذ',3500)}catch(e){prompt('انسخ الرابط:',u)}}
+// فتح الرابط: يدخل على الملازم الجاهزة مباشرة (بعد تسجيل الدخول إذا يحتاج)
+(function(){let g=null;try{const q=new URLSearchParams(location.search);g=q.get('lib')}catch(_){}if(g==null)return;
+ try{const u=new URL(location.href);u.searchParams.delete('lib');history.replaceState(history.state,'',u.toString())}catch(_){}
+ const t0=Date.now();const tick=()=>{const a=document.getElementById('auth');const authUp=a&&a.offsetParent!==null&&getComputedStyle(a).display!=='none';
+  if(!authUp&&typeof S!=='undefined'&&S&&document.readyState!=='loading'){if(MLIB_ID_OK(g))ML_G=g;const m=MLIB&&MLIB.grades.find(x=>x.id===ML_G);if(m)ML_ST=m.st;
+   const ob=document.getElementById('obM');if(ob&&!ob.classList.contains('hidden')&&!/مكتبة الملازم/.test(ob.innerText))ob.classList.add('hidden');libOpen();return}
+  if(Date.now()-t0<15*60000)setTimeout(tick,800)};setTimeout(tick,2500)})();
+function MLIB_ID_OK(g){try{return!!(window.MLIB_EMB&&window.MLIB_EMB.grades.find(x=>x.id===g))}catch(_){return false}}
+
 /* ================= ✨ إضافات احترافية ================= */
 
 /* ---------- 1) العلامة المائية الاحترافية ---------- */
