@@ -3507,7 +3507,7 @@ function pageLayout(P,useOcr,ocr,noExp){
  // صور ورسوم
  let figs=imgs.filter(b=>b.x1-b.x0>=24&&b.y1-b.y0>=24&&area(b)<PA*.8);
  const cc=unionBoxes(curv.filter(b=>area(b)<PA*.5),10).filter(b=>(b.n>=3&&b.x1-b.x0>=50&&b.y1-b.y0>=40)||(b.n>=1&&b.x1-b.x0>=80&&b.y1-b.y0>=60));
- {const TX0=P.its;figs=figs.filter(b=>TX0.filter(p=>ovl(p,b,-2)).reduce((a,p)=>a+p.s.length,0)<60)}// صورة ورا كتابة (علامة مائية/خلفية) ما تنحسب رسم
+ {const TX0=P.its;figs=figs.filter(b=>{const ins=TX0.filter(p=>ovl(p,b,-2));if(ins.reduce((a,p)=>a+p.s.length,0)>=60)return false;const A=Math.max(1,(b.x1-b.x0)*(b.y1-b.y0));const cov=ins.reduce((a,p)=>a+Math.max(0,Math.min(p.x1,b.x1)-Math.max(p.x0,b.x0))*Math.max(0,Math.min(p.y1!=null?p.y1:p.bl+p.h*.2,b.y1)-Math.max(p.y0!=null?p.y0:p.bl-p.h*.8,b.y0)),0)/A;const ar=(b.x1-b.x0)/Math.max(1,b.y1-b.y0);return!(cov>=.12&&ar>=2.2)})}// صورة ورا كتابة (علامة مائية/خلفية) ما تنحسب رسم
  const FBASE=[...figs,...cc];const RCF=(rects||[]).filter(r=>(r.stroke||(r.fill&&!/^#f[a-f0-9]f[a-f0-9]f[a-f0-9]$/i.test(r.fill)))&&r.x1-r.x0>=20&&r.y1-r.y0>=20&&area(r)<PA*.25&&!P.its.some(p=>ovl(p,r,-2))&&FBASE.some(b=>ovl(b,r,90)));
  figs=unionBoxes([...FBASE,...RCF],12).filter(b=>area(b)<PA*.85).map(b=>({x0:Math.max(0,b.x0),y0:Math.max(0,b.y0),x1:Math.min(794,b.x1),y1:Math.min(PH,b.y1)}));
  const faint=b=>{try{const c=P.cv,R=P.R,x=Math.max(0,b.x0*R|0),y=Math.max(0,b.y0*R|0),w=Math.min(c.width-x,(b.x1-b.x0)*R|0),h=Math.min(c.height-y,(b.y1-b.y0)*R|0);if(w<2||h<2)return false;const D=c.getContext('2d').getImageData(x,y,w,h).data;let dk=0,t=0;for(let q=0;q<D.length;q+=80){t++;const L=D[q]*.3+D[q+1]*.59+D[q+2]*.11,mx=Math.max(D[q],D[q+1],D[q+2]),mn=Math.min(D[q],D[q+1],D[q+2]);if(L<200||(mx-mn>60&&L<235))dk++}return dk/t<.006}catch(_){return false}};
@@ -3520,10 +3520,10 @@ function pageLayout(P,useOcr,ocr,noExp){
    cap.forEach(p=>{f={x0:Math.min(f.x0,p.x0-3),y0:Math.min(f.y0,yb(p)-3),x1:Math.max(f.x1,p.x1+3),y1:Math.max(f.y1,ye(p)+3)}});
    const cross=TX.filter(p=>ovl(p,f,-2)&&!inB(p,f,3));if(!cross.length)return f;const g={x0:f.x0,y0:f.y0,x1:f.x1,y1:f.y1};cross.forEach(p=>{g.x0=Math.min(g.x0,p.x0-2);g.x1=Math.max(g.x1,p.x1+2);g.y0=Math.min(g.y0,(p.y0!=null?p.y0:p.bl-p.h)-2);g.y1=Math.max(g.y1,(p.y1!=null?p.y1:p.bl+p.h*.3)+2)});
    const fw=f.x1-f.x0,fh=f.y1-f.y0,cc=cross.reduce((a,p)=>a+p.s.length,0);if(cc>=15&&((g.x1-g.x0)>fw*1.35||(g.y1-g.y0)>fh*1.35))return null;return{x0:Math.max(0,g.x0),y0:Math.max(0,g.y0),x1:Math.min(794,g.x1),y1:Math.min(PH,g.y1)}}).filter(Boolean);
- figs=figs.filter(f=>{if(faint(f))return false;const ins=TX.filter(p=>ovl(p,f,-2));const n=ins.reduce((a,p)=>a+p.s.length,0);
+ figs=figs.filter(f=>{if(faint(f))return false;const ins=TX.filter(p=>ovl(p,f,-2));const n=ins.reduce((a,p)=>a+p.s.length,0);{const A=Math.max(1,(f.x1-f.x0)*(f.y1-f.y0));const cov=ins.reduce((a,p)=>a+Math.max(0,Math.min(p.x1,f.x1)-Math.max(p.x0,f.x0))*Math.max(0,Math.min(p.y1!=null?p.y1:p.bl+p.h*.2,f.y1)-Math.max(p.y0!=null?p.y0:p.bl-p.h*.8,f.y0)),0)/A;const ar=(f.x1-f.x0)/Math.max(1,f.y1-f.y0);if(n>=20&&cov>=.12&&ar>=2.2)return false}
   if(n>=(useOcr?80:90))return false;
   if(f.y1-f.y0<52&&f.x1-f.x0<560&&n>=3&&n<=90&&ins.filter(p=>/[ء-ي]{2}/.test(p.s)).length){badges.push(f);return false}return true});
- const {tables,frames}=geoTables(segs);
+ const {tables,frames}=geoTables(segs);try{if(!useOcr)synTables(P,TX,tables,figs)}catch(e){}
  // صفحة رسومات معقدة (صناديق أوربيتالات، مخططات كثيرة): تبقى طبق الأصل كصورة وحدة
  if(!noExp&&pageComplex(P,tables))return{EL:[{y:0,k:'img',b:{x0:36,y0:PH*.08,x1:758,y1:PH*.94},whole:1}],col:null};
  figs=figs.filter(f=>!tables.some(t=>f.x0>=t.x0-2&&f.x1<=t.x1+2&&f.y0>=t.y0-2&&f.y1<=t.y1+2));
@@ -3541,7 +3541,7 @@ function pageLayout(P,useOcr,ocr,noExp){
  const used=new Set();const EL=[];const _all=pieces.map(p=>p.s).join(' ');const CX={rtl:(_all.match(/[؀-ۿ]/g)||[]).length>(_all.match(/[A-Za-z]/g)||[]).length};
  // كتابة صغيرة ملتصقة بالرسم (مثل 1S2 تحت الصناديق) تنضم للصورة حتى ما تنقص
  const L0=noExp?[]:buildLines(pieces.filter(p=>!figs.some(f=>inB(p,f,2))),{rtl:true}).map(l=>({...l,s:l.t}));
- figs.forEach(f=>{let ch=true;while(ch){ch=false;for(const p of L0){if(inB(p,f,2))continue;const w=f.x1-f.x0;if(p.x1>f.x0-8&&p.x0<f.x1+8&&(p.x1-p.x0)<w*1.15&&((p.y0>=f.y1-2&&p.y0-f.y1<14)||(p.y1<=f.y0+2&&f.y0-p.y1<10))&&(!/[ء-ي]{3}/.test(p.s)||p.s.length<=12)){f.x0=Math.min(f.x0,p.x0);f.x1=Math.max(f.x1,p.x1);f.y0=Math.min(f.y0,p.y0-2);f.y1=Math.max(f.y1,p.y1+2);ch=true}}}});
+ figs.forEach(f=>{let ch=true,gn=0;while(ch&&gn<4){ch=false;for(const p of L0){if(gn>=4)break;if(inB(p,f,2))continue;const w=f.x1-f.x0;if(p.x1>f.x0-8&&p.x0<f.x1+8&&(p.x1-p.x0)<w*1.15&&((p.y0>=f.y1-2&&p.y0-f.y1<14)||(p.y1<=f.y0+2&&f.y0-p.y1<10))&&String(p.s).replace(/\s/g,'').length<=12){gn++;f.x0=Math.min(f.x0,p.x0);f.x1=Math.max(f.x1,p.x1);f.y0=Math.min(f.y0,p.y0-2);f.y1=Math.max(f.y1,p.y1+2);ch=true}}}});
  // سطر انقرا غلط (رموز/أرقام صغيرة/معادلات) يبقى بشكله الأصلي كصورة
  if(useOcr)pieces.forEach(p=>{if(p.ocr&&(p.cf<28||(p.junk&&p.cf<55))&&!tables.some(t=>inB(p,t,1))){figs.push({x0:Math.max(0,p.x0-4),y0:Math.max(0,p.y0-4),x1:Math.min(794,p.x1+4),y1:p.y1+4,line:1})}});
  pieces=pieces.filter(p=>!figs.some(f=>inB(p,f,2)));words=words.filter(p=>!figs.some(f=>inB(p,f,2)));
@@ -3600,7 +3600,7 @@ async function smartImport(pdf,lib,N,o,forceOcr,name,fp){
  // الزخارف المتكررة (شعار الترويسة، رقم الصفحة، العلامة المائية، أيقونات الأسئلة) ما تنحسب صور
  const posC={},sizeC={};let sampled=0;{const st=Math.max(1,Math.floor(N/30));for(let i=1;i<=N;i+=st){say('🔍 جاري فحص تصميم الصفحات...');const pg=await pdf.getPage(i);const K=794/pg.getViewport({scale:1}).width,vp=pg.getViewport({scale:K});
   const g=pdfGeo(await pg.getOperatorList(),lib,vp.transform,794,vp.height);const seen=new Set();g.imgs.forEach(b=>{const k=imgKey(b);if(!seen.has(k)){seen.add(k);posC[k]=(posC[k]||0)+1}const z=imgSz(b);sizeC[z]=(sizeC[z]||0)+1});sampled++;pg.cleanup()}}
- const decoImg=b=>{if(sampled>=3&&posC[imgKey(b)]>=Math.max(2,sampled*.35))return true;const w=b.x1-b.x0,h=b.y1-b.y0;return Math.max(w,h)<46&&sizeC[imgSz(b)]>=4};
+ const decoImg=b=>{if(sampled>=3&&posC[imgKey(b)]>=Math.max(2,sampled*.35))return true;const w=b.x1-b.x0,h=b.y1-b.y0;return(Math.max(w,h)<46&&sizeC[imgSz(b)]>=4)||((w/Math.max(1,h)>=3&&sizeC[imgSz(b)]>=4)?'bar':false)};
  const CONC=ocrDoc?Math.max(1,Math.min(3,(navigator.hardwareConcurrency||4)-1)):2;if(ocrDoc){say('📥 جاري تجهيز قارئ الكتابة...');await ocrPool(CONC,say)}
  const RES=new Array(N);let done=0,next=1;const t0=Date.now();
  // حفظ تدريجي: إذا انقطع الرفع، ترفع نفس الملف ويكمّل من مكان ما وقف
@@ -3611,7 +3611,7 @@ async function smartImport(pdf,lib,N,o,forceOcr,name,fp){
  const onVis=()=>{if(document.visibilityState==='visible')wake()};document.addEventListener('visibilitychange',onVis);
  const tick=()=>{const el=(Date.now()-t0)/1000,left=done?Math.round(el/done*(N-done)):0;say(`${ocrDoc?'🔎 جاري قراءة الكتابة':'✍️ جاري التحويل'} — خلصت ${done} من ${N} صفحة${left>5?` (باقي تقريباً ${left>90?Math.round(left/60)+' دقيقة':left+' ثانية'})`:''}<br><small>خلّي الشاشة مفتوحة لحد ما يخلص</small>`)};
  const doPage=async i=>{if(RES[i-1])return;
-  const P=await pdfPageRead(pdf,lib,i,R);P.deco=P.geo.imgs.filter(b=>decoImg(b));P.geo.imgs=P.geo.imgs.filter(b=>!decoImg(b));
+  const P=await pdfPageRead(pdf,lib,i,R);P.deco=P.geo.imgs.filter(b=>decoImg(b)===true);P.geo.imgs=P.geo.imgs.filter(b=>!decoImg(b));
   if(reversed)P.its.forEach(it=>{if(/[؀-ۿ]/.test(it.s))it.s=[...it.s].reverse().join('')});
   const scanned=P.its.length<3&&P.geo.imgs.some(b=>area(b)>794*P.PH*.5);
   const cx=!scanned&&pageComplex(P);const useOcr=(ocrDoc||scanned)&&!cx;let ocr=null;
@@ -6923,7 +6923,9 @@ function psLine(l){// تحويل سطر واحد لأدوات البرنامج
 function pdfStruct(res){const PAL=['#1E5FA8','#C62828','#2E7D32','#5B3A8C','#D35400','#00796B','#1F3A68','#AD1457','#6D4C41','#00838F'];
  // 1) كل البلوكات ← سطور (مع الصور بمكانها)
  const SPL=/\s+(?=(?:أولاً|أولا|ثانياً|ثانيا|ثالثاً|ثالثا|رابعاً|رابعا|خامساً|خامسا|سادساً|سادسا)\s*[:\-–]|س\s*[0-9٠-٩]{1,3}\s*[\/:]|ج\s*[0-9٠-٩]{0,3}\s*\/)/;
- const LAM=res.noLam?(x=>x):arLam;const items=[];res.blocks.forEach(b=>{if(b.type==='text')b.text.split('\n').forEach(l=>LAM(l).split(SPL).forEach(x=>items.push({l:x})));else items.push({b})});
+ const LAM=res.noLam?(x=>x):arLam;const items=[];
+ const MIR=l=>{const m=/^(#{1,3} |\*\*)?([.،,:;!؟?]*)\)([^()\u0600-\u06FF]{1,40})\(\s*(\*\*)?$/.exec(l);if(m)return(m[1]||'')+'('+m[3].trim()+')'+m[2]+(m[4]||'');return /[\u0600-\u06FF]/.test(l)?l.replace(/(^|\s)([.،,:;!؟?]*)\)([^()\u0600-\u06FF]{1,40})\((\s*(?:\*\*)?)$/,(x,a,p,i,e)=>a+'('+i.trim()+')'+p+e):l};
+ res.blocks.forEach(b=>{if(b.type==='text')b.text.split('\n').forEach(l=>LAM(MIR(l)).split(SPL).forEach(x=>{if(/^#{1,3}\s*$/.test(x)||!x.replace(/[*\s]/g,'')&&x)return;items.push({l:x})}));else items.push({b})});
  // تصحيح العنوان
  const title=res.noLam?(res.title||''):arLam(res.title||'');
  // 2) حذف الفهرس الأصلي (البرنامج يسوي فهرس جديد)
@@ -7779,6 +7781,91 @@ function toolsSwap(to){if(!S)return;const want=to!=null?to:(kidsOn()?'mlz':'kids
  const tp=document.querySelector('.tpanel');if(tp&&!tp.querySelector('.tswapw')){const w=document.createElement('div');w.className='tswapw konly';w.innerHTML='<button class="tswap" data-k="0" onclick="toolsSwap(\'mlz\')">📘 أدوات الملازم</button><button class="tswap" data-k="1" onclick="toolsSwap(\'kids\')">🧒 أدوات الكراسات</button>';tp.insertBefore(w,tp.firstChild)}
  const fs=document.getElementById('fsBar');if(fs&&!fs.querySelector('button.tswap')){const b=document.createElement('button');b.className='konly tswap';b.onclick=()=>toolsSwap();fs.insertBefore(b,fs.firstChild)}
  try{kidsUI()}catch(_){}})();
+
+/* ================= 📋 جداول بدون خطوط (كلمات مرتبة بأعمدة) ← جدول بأدوات البرنامج ================= */
+function synTables(P,TX,tables,figs){const its=(TX||[]).filter(p=>p.s&&p.s.trim()).map(p=>({p,x0:p.x0,x1:p.x1,bl:p.bl!=null?p.bl:p.y1,h:p.h||((p.y1-p.y0)||12)}));if(its.length<6)return;
+ const rows=[];its.slice().sort((a,b)=>a.bl-b.bl).forEach(it=>{const r=rows.find(r=>Math.abs(r.bl-it.bl)<Math.max(r.h,it.h)*.45);if(r){r.a.push(it);r.h=Math.max(r.h,it.h)}else rows.push({bl:it.bl,h:it.h,a:[it]})});
+ rows.forEach(r=>{const s=r.a.sort((a,b)=>a.x0-b.x0);const cells=[];let cur=[s[0]];for(let i=1;i<s.length;i++){const gap=s[i].x0-s[i-1].x1;if(gap>Math.max(30,r.h*2.2)){cells.push(cur);cur=[]}cur.push(s[i])}cells.push(cur);
+  r.cells=cells.map(c=>{const t=c.map(x=>x.p.s).join(' ').replace(/\s+/g,' ').trim();return{x0:Math.min(...c.map(x=>x.x0)),x1:Math.max(...c.map(x=>x.x1)),t,items:c}});
+  r.ok=r.cells.length>=2&&r.cells.length<=4&&r.cells.every(c=>c.t.split(' ').length<=3&&c.t.length<=26);r.y0=r.bl-r.h*.85;r.y1=r.bl+r.h*.3});
+ const inOld=b=>tables.some(t=>ovl(t,b,2))||(figs||[]).some(f=>ovl(f,b,-2));
+ let i=0;while(i<rows.length){const r0=rows[i];if(!r0.ok){i++;continue}const run=[r0];let j=i+1;
+  while(j<rows.length){const r=rows[j],pv=run[run.length-1];if(!r.ok||r.cells.length!==r0.cells.length||r.bl-pv.bl>Math.max(pv.h,r.h)*2.8)break;
+   const al=r.cells.every((c,k)=>Math.abs((c.x0+c.x1)/2-(r0.cells[k].x0+r0.cells[k].x1)/2)<=45);if(!al)break;run.push(r);j++}
+  if(run.length>=3&&i>0){const hr=rows[i-1];if(hr.cells&&hr.cells.length===r0.cells.length&&r0.bl-hr.bl<=Math.max(hr.h,r0.h)*3.2&&hr.cells.every((c,k)=>c.t.split(' ').length<=6&&c.t.length<=40&&Math.abs((c.x0+c.x1)/2-(r0.cells[k].x0+r0.cells[k].x1)/2)<=60))run.unshift(hr)}
+  if(run.length>=3){const nc=r0.cells.length;const cx=k=>run.reduce((a,r)=>a+(r.cells[k].x0+r.cells[k].x1)/2,0)/run.length;
+   const L=Math.min(...run.map(r=>r.cells[0].x0))-6,Rr=Math.max(...run.map(r=>r.cells[nc-1].x1))+6;const xs=[L];for(let k=0;k<nc-1;k++){const a=Math.max(...run.map(r=>r.cells[k].x1)),b=Math.min(...run.map(r=>r.cells[k+1].x0));xs.push(a<b?(a+b)/2:(cx(k)+cx(k+1))/2)}xs.push(Rr);
+   const ys=[run[0].y0-4];for(let k=0;k<run.length-1;k++)ys.push((run[k].y1+run[k+1].y0)/2);ys.push(run[run.length-1].y1+4);
+   try{const W=Rr-L;const band=((P.geo&&P.geo.rects)||[]).filter(r=>r.fill&&r.fill!=='#ffffff'&&r.y1<=ys[0]+8&&r.y1>=ys[0]-40&&r.y1-r.y0<90&&Math.min(r.x1,Rr)-Math.max(r.x0,L)>=W*.8).sort((a,b)=>b.y1-a.y1)[0];
+    if(band&&its.some(x=>x.x0>=band.x0-2&&x.x1<=band.x1+2&&x.bl>=band.y0&&x.bl<=band.y1+4)){xs[0]=Math.min(xs[0],band.x0);xs[xs.length-1]=Math.max(xs[xs.length-1],band.x1);ys.unshift(band.y0);ys[1]=Math.max(band.y1,ys[1])}}catch(_){}
+   try{const first=run[0],k0=rows.indexOf(first);const hr=k0>0?rows[k0-1]:null;if(hr&&first.bl-hr.bl<=Math.max(hr.h,first.h)*3.2&&ys[0]>hr.bl-hr.h){const col=x=>{for(let k=0;k<xs.length-1;k++)if(x>=xs[k]-25&&x<=xs[k+1]+25)return k;return-1};const cs=hr.a.map(it=>col((it.x0+it.x1)/2));
+     if(cs.every(c=>c>=0)&&new Set(cs).size===xs.length-1&&hr.a.every(it=>String(it.p.s).split(' ').length<=6)){ys.unshift(hr.bl-hr.h*.9-4);ys[1]=Math.max(ys[1],(hr.bl+hr.h*.3+first.y0)/2)}}}catch(_){}
+   const t={x0:xs[0],x1:xs[xs.length-1],y0:ys[0],y1:ys[ys.length-1],xs,ys,syn:1};if(!inOld(t)&&xs.every((x,k)=>!k||x>xs[k-1]))tables.push(t)}
+  i=j}}
+
+
+/* ================= 🔤 إصلاح الكتابة العربية المخربطة داخل ملفات PDF (خط بجدول حروف تالف — مثل ملفات الورد بخط Times) ================= */
+function tuParseCMap(txt){const m=new Map();const H=h=>{const b=[];for(let i=0;i<h.length;i+=4)b.push(parseInt(h.substr(i,4),16));return String.fromCharCode(...b)};
+ (txt.match(/beginbfchar([\s\S]*?)endbfchar/g)||[]).forEach(bl=>{const re=/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]*)>/g;let x;while(x=re.exec(bl))m.set(parseInt(x[1],16),H(x[2]))});
+ (txt.match(/beginbfrange([\s\S]*?)endbfrange/g)||[]).forEach(bl=>{const re=/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(<([0-9A-Fa-f]+)>|\[([^\]]*)\])/g;let x;while(x=re.exec(bl)){const a=parseInt(x[1],16),b=parseInt(x[2],16);
+   if(x[4]!=null){const base=x[4];const last=parseInt(base.slice(-4),16),pre=base.slice(0,-4);for(let c=a;c<=b&&c-a<70000;c++)m.set(c,H(pre+(last+c-a).toString(16).padStart(4,'0')))}
+   else{const arr=(x[5].match(/<([0-9A-Fa-f]*)>/g)||[]).map(s=>s.slice(1,-1));arr.forEach((h,i)=>m.set(a+i,H(h)))}}});return m}
+function tuStrings(bytes){// يرجع [{f:اسم الخط, codes:[...]}] من محتوى الصفحة
+ let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));const out=[];let f=null;const n=s.length;let i=0;
+ while(i<n){const c=s[i];
+  if(c==='/'){const m=/^\/([^\s\/\[\]<>()]+)\s+[-\d.]+\s+Tf/.exec(s.substr(i,80));if(m){f=m[1];i+=m[0].length;continue}i++;continue}
+  if(c==='<'&&s[i+1]!=='<'){const j=s.indexOf('>',i);if(j<0)break;const h=s.slice(i+1,j).replace(/\s+/g,'');if(f){const a=[];for(let k=0;k+4<=h.length;k+=4)a.push(parseInt(h.substr(k,4),16));out.push({f,codes:a})}i=j+1;continue}
+  if(c==='<'&&s[i+1]==='<'){i+=2;continue}
+  if(c==='('){let d=1,j=i+1,b=[];while(j<n&&d>0){const ch=s[j];if(ch==='\\'){const nx=s[j+1];if(/[0-7]/.test(nx)){let o=nx,k=j+2;while(k<j+4&&/[0-7]/.test(s[k]))o+=s[k++];b.push(parseInt(o,8));j=k;continue}b.push({n:10,r:13,t:9,b:8,f:12}[nx]||nx.charCodeAt(0));j+=2;continue}if(ch==='(')d++;else if(ch===')'){d--;if(!d)break}b.push(ch.charCodeAt(0));j++}
+   if(f){const a=[];for(let k=0;k+1<b.length;k+=2)a.push(b[k]*256+b[k+1]);out.push({f,codes:a})}i=j+1;continue}
+  if(c==='%'){const j=s.indexOf('\n',i);i=j<0?n:j+1;continue}
+  i++}
+ return out}
+const TU_AR=c=>c>=0xFE70&&c<=0xFEFC;
+function tuDecode(seqs,map,k,cand){const words=[];seqs.forEach(cs=>{let w=[];const flush=()=>{if(w.length){words.push(w.reverse().map(x=>x.normalize('NFKC')).join(''));w=[]}};
+  cs.forEach(c=>{let ch;if(k!=null&&cand.has(c)&&TU_AR(c+k))ch=String.fromCharCode(c+k);else ch=map.get(c)||'';if(!ch.trim()){flush();return}if(/[؀-ۿﹰ-﻿]/.test(ch))w.push(ch);else flush()});flush()});
+ return words.filter(w=>w.length>=2)}
+async function tuFixPdf(bytes,say){const PL=await pdfLibW();const {PDFDocument,PDFName,PDFDict,PDFArray,PDFRawStream,decodePDFRawStream}=PL;
+ const doc=await PDFDocument.load(bytes,{ignoreEncryption:true,updateMetadata:false});const pages=doc.getPages();const N=pages.length;
+ const fonts=new Map();// مفتاح ← {dict, seqs}
+ const look=(d,k)=>{try{return d.lookup(PDFName.of(k))}catch(_){return null}};
+ const raw=st=>{try{return decodePDFRawStream(st).decode()}catch(_){try{return st.getContents()}catch(e){return new Uint8Array(0)}}};
+ const take=Math.min(N,24);for(let j=0;j<take;j++){const pg=pages[Math.floor(j*N/take)];let res;try{res=pg.node.Resources()}catch(_){}if(!res)continue;const FD=look(res,'Font');if(!(FD instanceof PDFDict))continue;
+  const names={};FD.entries().forEach(([nm,ref])=>{const fd=FD.lookup(nm);if(!(fd instanceof PDFDict))return;const st=look(fd,'Subtype');if(!st||st.toString()!=='/Type0')return;const tu=look(fd,'ToUnicode');if(!tu)return;
+   const key=ref.toString();if(!fonts.has(key))fonts.set(key,{fd,tu,seqs:[]});names[nm.toString().slice(1)]=key});
+  if(!Object.keys(names).length)continue;let C=pg.node.Contents();const parts=C instanceof PDFArray?C.asArray().map(x=>pg.doc.context.lookup(x)):[C];
+  for(const p of parts){if(!p)continue;const b=raw(p);tuStrings(b).forEach(r=>{const k=names[r.f];if(k&&r.codes.length)fonts.get(k).seqs.push(r.codes)})}}
+ let fixed=0;
+ for(const [key,F] of fonts){if(F.seqs.length<5)continue;let map;try{map=tuParseCMap(new TextDecoder('latin1').decode(raw(F.tu)))}catch(_){continue}
+  // الحروف اللي ما مترجمة لحرف لاتيني/رقم/فراغ = مرشحة
+  const cnt=new Map();F.seqs.forEach(cs=>cs.forEach(c=>cnt.set(c,(cnt.get(c)||0)+1)));
+  const cand=new Set([...cnt.keys()].filter(c=>{const u=map.get(c)||'';return!(u&&/^[\x20-\x7E -ɏ -⁯]+$/.test(u))&&c>=200}));if(cand.size<8)continue;
+  const cur=tuDecode(F.seqs,map,null,cand),curSc=arScore(cur.flatMap(w=>arTok(w)));
+  const arr=[...cand].sort((a,b)=>a-b),lo=arr[Math.floor(arr.length*.05)],hi=arr[Math.ceil(arr.length*.95)-1];if(hi-lo>0xFEFC-0xFE70)continue;
+  let best=null;for(let k=0xFE70-lo;k<=0xFEFC-hi;k++){const ws=tuDecode(F.seqs,map,k,cand);const tk=ws.flatMap(w=>arTok(w));const sc=arScore(tk);if(!best||sc>best.sc)best={k,sc,n:tk.length}}
+  if(!best||best.n<20||best.sc<.06)continue;
+  let tot=0,arc=0,agr=0;cand.forEach(c=>{const n=cnt.get(c)||0;tot+=n;const u=(map.get(c)||'').normalize('NFKC');const v=TU_AR(c+best.k)?String.fromCharCode(c+best.k).normalize('NFKC'):'';if(/[\u0600-\u06FF]/.test(u)){arc+=n;if(u===v)agr+=n}});
+  const okK=arc<tot*.1||agr>=arc*.6,bad=tot&&(tot-agr)/tot;
+  if(!okK||bad<.15)continue;
+  // جدول جديد: نفس القديم + تصحيح الحروف العربية
+  const ent=[];const all=new Set([...map.keys()]);cand.forEach(c=>all.add(c));
+  for(let c=Math.max(200,lo-40);c<=hi+40;c++)if(TU_AR(c+best.k))all.add(c);
+  [...all].sort((a,b)=>a-b).forEach(c=>{let u=map.get(c)||'';if(c>=Math.max(200,lo-40)&&c<=hi+40&&TU_AR(c+best.k))u=String.fromCharCode(c+best.k);if(!u)return;
+   ent.push('<'+c.toString(16).padStart(4,'0')+'> <'+[...u].map(ch=>ch.charCodeAt(0).toString(16).padStart(4,'0')).join('')+'>')});
+  let cm='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n';
+  for(let i=0;i<ent.length;i+=100){const ch=ent.slice(i,i+100);cm+=ch.length+' beginbfchar\n'+ch.join('\n')+'\nendbfchar\n'}
+  cm+='endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend';
+  const st=doc.context.flateStream(cm);F.fd.set(PDFName.of('ToUnicode'),doc.context.register(st));fixed++;}
+ if(!fixed)return null;if(say)say('🔤 جاري تصحيح الكتابة العربية...');
+ const out=await doc.save({useObjectStreams:false,updateFieldAppearances:false});return{bytes:out,fixed}}
+// pdf.js يرجع أشكال الحروف (ﻟ ﻤ ﺎ) ← نرجعها حروف عادية
+{const _wh=wmHookPage;wmHookPage=function(pg){_wh.apply(this,arguments);try{const pr=Object.getPrototypeOf(pg);if(!pr||pr.__tuh)return;pr.__tuh=1;const g=pr.getTextContent;
+ pr.getTextContent=async function(){const r=await g.apply(this,arguments);try{if(r.items)r.items=r.items.filter(it=>!(it.str&&it.str.length===1&&/[A-Za-z]/.test(it.str)&&Math.abs(it.width||0)<.01));(r.items||[]).forEach(it=>{if(it.str&&/[ﭐ-﷿ﹰ-﻿]/.test(it.str))it.str=it.str.replace(/[ﭐ-﷿ﹰ-﻿]/g,c=>c.normalize('NFKC'))})}catch(_){}return r}}catch(_){}}}
+async function tuFixFile(file){if(!file||!/pdf/i.test((file.type||'')+(file.name||'')))return file;let o=null;
+ try{o=overlay('🔍 جاري فحص الكتابة داخل الملف...');const r=await tuFixPdf(new Uint8Array(await file.arrayBuffer()),m=>{try{o.remove()}catch(_){}o=overlay(m)});
+  if(r&&r.bytes){toast('🔤 صححت الكتابة العربية المخربطة داخل الملف',3500);return new File([r.bytes],file.name||'file.pdf',{type:'application/pdf'})}}catch(e){console.warn('tufix',e)}finally{try{o&&o.remove()}catch(_){}}return file}
+{const _ip=importPdf;importPdf=async function(file,mode){if(mode!=='img'&&mode!=='ocr')file=await tuFixFile(file);return _ip.call(this,file,...[].slice.call(arguments,1))}}
+{const _ie=importPdfExact;importPdfExact=async function(file){file=await tuFixFile(file);return _ie.call(this,file,...[].slice.call(arguments,1))}}
 
 /* ===================== رفع ملزمة Word (.docx) وتصميمها بأدوات البرنامج ===================== */
 async function dxUnzip(buf){const u8=new Uint8Array(buf),dv=new DataView(buf);let e=u8.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('مو ملف Word صحيح');
