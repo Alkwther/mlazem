@@ -5461,16 +5461,16 @@ async function flErase(f){if(!f.er||f.ers)return;try{const cur=f.erk==='back'?S.
 /* ---- ملزمة PDF كاملة: نفس التصميم بالضبط + كل كتابة قابلة للتعديل ---- */
 async function importPdfExact(file){let o=overlay('📥 جاري فتح الملف...');try{const lib=await pdfLib();const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const N=pdf.numPages;
  if(N>300){o.remove();popup('⚠️','الملف كبير',`الملف بيه ${N} صفحة — الحد 300 صفحة لهذا الخيار.`);return}
- const name=file.name.replace(/\.pdf$/i,'').trim()||'ملزمة مستوردة';clearTimeout(saveT);saveNow();const NS=blankProject();NS.title=name;NS.showToc=false;NS.chapterPage=false;NS.pageBg={};NS.floats={};const segs=[];let nl=0,flat=0;
+ const name=file.name.replace(/\.pdf$/i,'').trim()||'ملزمة مستوردة';clearTimeout(saveT);saveNow();const NS=blankProject();NS.title=name;NS.showToc=false;NS.chapterPage=false;NS.pageBg={};NS.floats={};NS.lines={};NS.flatV=2;const segs=[];let nl=0,flat=0;
  for(let i=1;i<=N;i++){o.remove();o=overlay(`🎯 جاري تجهيز الصفحة ${i} من ${N}...`);const pg=await pdf.getPage(i);const v1=pg.getViewport({scale:1});const AW=1240,AH=1754;const vp=pg.getViewport({scale:Math.min(AW/v1.width,AH/v1.height)});
   const R=await upxPdfPage(lib,pg,vp);let lines=[];if(R.nt>0&&R.its.length)lines=upxCutPdf(R.tx,upxLines(R.its));else{R.bg.getContext('2d').drawImage(R.tx,0,0);flat++}
-  const A=upxCanvas(AW,AH),ag=A.getContext('2d');ag.fillStyle='#fff';ag.fillRect(0,0,AW,AH);const ox=Math.round((AW-R.W)/2),oy=Math.round((AH-R.H)/2);ag.drawImage(R.bg,ox,oy);lines.forEach(l=>{l.g.x0+=ox;l.g.y0+=oy});
+  const A=upxCanvas(AW,AH),ag=A.getContext('2d');ag.fillStyle='#fff';ag.fillRect(0,0,AW,AH);const ox=Math.round((AW-R.W)/2),oy=Math.round((AH-R.H)/2);ag.drawImage(R.bg,ox,oy);ag.drawImage(R.tx,ox,oy);lines.forEach(l=>{l.g.x0+=ox;l.g.y0+=oy});
   const src=A.toDataURL('image/jpeg',.82);A.width=A.height=0;R.W=AW;R.H=AH;const f=794/AW;lines.forEach(l=>{l.bold=isBoldF(l.fn)});
   const fls=lines.map(l=>upxFloat(l,f));nl+=fls.length;R.bg.width=R.bg.height=R.tx.width=R.tx.height=0;pg.cleanup();
-  if(i===1){NS.coverBg={src,w:R.W,h:R.H};NS.coverText=false;if(fls.length)NS.floats.p1=fls}else{NS.pageBg['p'+i]=src;if(fls.length)NS.floats['p'+i]=fls;segs.push(' ')}}
+  if(i===1){NS.coverBg={src,w:R.W,h:R.H};NS.coverText=false;if(fls.length)NS.lines.p1=fls}else{NS.pageBg['p'+i]=src;if(fls.length)NS.lines['p'+i]=fls;segs.push(' ')}}
  NS.topics=[{id:uid(),unit:'',title:'',color:NS.topics[0].color,blocks:[{id:uid(),type:'text',text:segs.join('\n---\n')}]}];
  S=NS;saveNow();bindInfo();await renderPages();showPage(0);o.remove();
- popup('✅','انفتحت الملزمة مثل ما هي',`${N} صفحة بنفس التصميم بالضبط — و ${nl} سطر كتابة صار قابل للتعديل.<br>اضغط على أي صفحة حتى تفتحها، وبعدين اضغط على أي سطر حتى تعدّله أو تحرّكه أو تحذفه.${flat?`<br><small>⚠️ ${flat} صفحة مصوّرة (سكانر) — هاي تبقى صورة وتگدر تكتب فوقها</small>`:''}`)}
+ popup('✅','انفتحت الملزمة مثل ما هي',`${N} صفحة بنفس التصميم بالضبط — و ${nl} سطر كتابة صار قابل للتعديل.<br>كل صفحة مطابقة للأصل بدون أي قص أو تلف.<br>افتح الصفحة واضغط على أي سطر ← <b>✏️ تعديل السطر</b> حتى تعدّله أو تحرّكه أو تحذفه.${flat?`<br><small>⚠️ ${flat} صفحة مصوّرة (سكانر) — هاي تبقى صورة وتگدر تكتب فوقها</small>`:''}`)}
  catch(e){try{o.remove()}catch(_){}popup('⚠️','تعذّر فتح الملف',esc(e.message||String(e)))}}
 {const _op=openPdfImport;openPdfImport=function(){_op.apply(this,arguments);const B=$('#obBody');if(!B||B.querySelector('#piExact'))return;const lb=document.createElement('label');lb.className='pimp';lb.style.cssText='border-color:#16a34a;background:#f0fdf4';
  lb.innerHTML='<b>🎯 نفس التصميم بالضبط + كل كتابة قابلة للتعديل (الأفضل)</b><span>كل صفحة تبقى مثل ما هي 100% بدون أي تغيير أو تلف — والخلفيات والإطارات والصور بمكانها، وكل سطر كتابة تگدر تعدّله أو تحرّكه أو تحذفه، وتضيف كتابة وصور جديدة.</span><input type="file" accept="application/pdf,.pdf" hidden id="piExact">';
@@ -6867,13 +6867,14 @@ function psLine(l){// تحويل سطر واحد لأدوات البرنامج
  if(/^(?:تمارين|تمرينات|التمارين|الأسئلة|الاسئلة|أسئلة|اسئلة|exercises|questions)(?:\s|$|:)/i.test(t)&&t.length<60)return'## '+t;
  if(/^(?:القانون|قانون|العلاقة|المعادلة)\s[^:：]{1,40}[:：]\s*\S/.test(t)&&/[=×÷+−\-\/]/.test(t))return'[قانون] '+t;
  if(m=t.match(/^[○◘◄»→➔⇐⇦□☐♦◇★☆✦✧◉⦿⚫🔹🔸➜➝⬅◀◁▷»«·]\s*(.+)$/))return'- '+m[1];
+ if(!/^#/.test(raw)&&(m=t.match(/^([0-9٠-٩]{1,3})\s*[-–)]\s+(.+)$/)))return m[1]+'. '+m[2];
  return raw}
 function pdfStruct(res){const PAL=['#1E5FA8','#C62828','#2E7D32','#5B3A8C','#D35400','#00796B','#1F3A68','#AD1457','#6D4C41','#00838F'];
  // 1) كل البلوكات ← سطور (مع الصور بمكانها)
  const SPL=/\s+(?=(?:أولاً|أولا|ثانياً|ثانيا|ثالثاً|ثالثا|رابعاً|رابعا|خامساً|خامسا|سادساً|سادسا)\s*[:\-–]|س\s*[0-9٠-٩]{1,3}\s*[\/:]|ج\s*[0-9٠-٩]{0,3}\s*\/)/;
- const items=[];res.blocks.forEach(b=>{if(b.type==='text')b.text.split('\n').forEach(l=>arLam(l).split(SPL).forEach(x=>items.push({l:x})));else items.push({b})});
+ const LAM=res.noLam?(x=>x):arLam;const items=[];res.blocks.forEach(b=>{if(b.type==='text')b.text.split('\n').forEach(l=>LAM(l).split(SPL).forEach(x=>items.push({l:x})));else items.push({b})});
  // تصحيح العنوان
- const title=arLam(res.title||'');
+ const title=res.noLam?(res.title||''):arLam(res.title||'');
  // 2) حذف الفهرس الأصلي (البرنامج يسوي فهرس جديد)
  let hadToc=false;for(let i=0;i<items.length;i++){const it=items[i];if(it.l==null)continue;const t=psPlain(it.l);
   if(/^(فهرس المحتويات|الفهرس|المحتويات|فهرس|contents|table of contents)$/i.test(t)){hadToc=true;let j=i;while(j<items.length&&items[j].l!=='---')j++;items.splice(i,j-i);i--}}
@@ -6906,7 +6907,7 @@ function pdfStruct(res){const PAL=['#1E5FA8','#C62828','#2E7D32','#5B3A8C','#D35
   if(awaitUnit&&head&&!isTp(t)){const nm=clean(t);if(T&&empty()){T.unit=nm;T.title=T.title||nm}else pendUnit=nm;awaitUnit=0;continue}
   if(awaitTitle&&head){T.title=clean(t);awaitTitle=0;continue}
   awaitTitle=awaitUnit=0;
-  if(!T)newT(title);
+  if(!T)newT(pendUnit?pendUnit:title);
   // عنوان مربع لوحده (تعريف / مثال / الجواب ...) + السطر اللي بعده = مربع
   const bk=psBoxKey(t);
   if(bk&&t.length<20){let j=i+1;while(j<items.length&&items[j].l==='---')j++;const nx=items[j];
@@ -7107,7 +7108,7 @@ const hiH=s=>s?(s.length+':'+s.slice(-64)):'';
 async function hiKeep(file,mode){try{if(!S||!(S.pageBg&&Object.keys(S.pageBg).length||S.coverBg))return;
  const bytes=new Uint8Array(await file.arrayBuffer());const k='pdf:'+uid();DB.set(k,bytes);
  const P={k,mode,AW:1240,AH:1754,pg:{},flat:{}};Object.keys(S.pageBg||{}).forEach(key=>{P.pg[hiH(S.pageBg[key])]=+key.slice(1)});if(S.coverBg&&S.coverBg.src)P.pg[hiH(S.coverBg.src)]=1;
- if(mode==='exact'){const np=Math.max(1,...Object.values(P.pg));for(let i=1;i<=np;i++){const L=(S.floats||{})['p'+i]||[];if(!L.some(f=>f.o))P.flat[i]=1;L.forEach(f=>{if(f.o&&f.src){f.o.pg=i;f.o.n=f.src.length}})}}
+ if(mode==='exact'){const np=Math.max(1,...Object.values(P.pg));for(let i=1;i<=np;i++){const L=(S.floats||{})['p'+i]||[];if(!L.some(f=>f.o))P.flat[i]=1;L.forEach(f=>{if(f.o&&f.src){f.o.pg=i;f.o.n=f.src.length}});((S.lines||{})['p'+i]||[]).forEach(f=>{if(f.o&&f.src){f.o.pg=i;f.o.n=f.src.length}});if(S.flatV)P.flat[i]=1}}
  S.pdfSrc=P;saveNow()}catch(e){console.warn('hiKeep',e)}}
 {const _ix=importPdfExact;importPdfExact=async function(file){const r=await _ix.apply(this,arguments);await hiKeep(file,'exact');return r}}
 {const _ii=importPdf;importPdf=async function(file,mode){const r=await _ii.apply(this,arguments);if(mode==='img')await hiKeep(file,'img');return r}}
@@ -7288,6 +7289,257 @@ function psNode(el){if(!el||el.nodeType!==1)return;const one=e=>{const st=e.getA
  one(el);el.querySelectorAll('[style],[fill],[stroke],[stop-color],font[color]').forEach(one)}
 (function(){const go=()=>{const P=document.getElementById('pages');if(!P)return setTimeout(go,500);psNode(P);
  new MutationObserver(ms=>{for(const m of ms)m.addedNodes.forEach(n=>{if(n.nodeType===1&&!n.classList.contains('mslk'))psNode(n)})}).observe(P,{childList:true,subtree:true})};go()})();
+
+/* ================= ✨ تدقيق إملائي ونحوي (مجاني) ================= */
+// تصليحات فورية بدون إنترنت لأشهر الأخطاء
+const QFIX=[['إنشاء الله','إن شاء الله'],['انشاء الله','إن شاء الله'],['انشالله','إن شاء الله'],['الى','إلى'],['لاكن','لكن'],['هاذا','هذا'],['هاذه','هذه'],['هاذي','هذي'],['ذالك','ذلك'],['هاكذا','هكذا'],['اللذي','الذي'],['اللتي','التي'],['اللذين','الذين'],['شيئ','شيء'],['مسؤل','مسؤول'],['مسئول','مسؤول'],['إنتهى','انتهى'],['إستخدام','استخدام'],['إختيار','اختيار'],['إختبار','اختبار'],['إجتماع','اجتماع'],['إستنتاج','استنتاج'],['إنتقال','انتقال'],['إرتفاع','ارتفاع'],['إنخفاض','انخفاض'],['إتجاه','اتجاه'],['إستقرار','استقرار'],['إنتاج','إنتاج'],['يجب ان','يجب أن'],['لابد ان','لابد أن'],['اي ان','أي أن']];
+const QB='(^|[\\s،.؛:!؟(«"\\-])',QE='(?=$|[\\s،.؛:!؟)»"\\-])';
+const QRX=QFIX.filter(([a,b])=>a!==b).map(([a,b])=>[new RegExp(QB+a.replace(/ /g,'\\s+')+QE,'g'),'$1'+b]);
+function qfix(t){if(!t||!/[ء-ي]/.test(t))return t;let o=t;QRX.forEach(([r,b])=>{o=o.replace(r,b)});o=o.replace(/\s+([،؛:!؟.,])(?=\s|$)/g,'$1');return o}
+{const _cmQ=cleanMd;cleanMd=function(md){return qfix(_cmQ.apply(this,arguments))}}
+// التدقيق بالذكاء الاصطناعي
+const PF_SKIP=l=>!l||l==='---'||!/[A-Za-zء-ي]{2}/.test(l.replace(/\[[^\]]*\]/g,''))||/^!\[/.test(l);
+function pfLines(scope){const out=[];const add=(ti,bi,ln)=>{const b=S.topics[ti]&&S.topics[ti].blocks[bi];if(!b||b.type!=='text')return;const raw=b.text.split('\n')[ln];if(raw==null||PF_SKIP(raw.replace(/​/g,'').trim()))return;
+  if(!out.some(o=>o.ti===ti&&o.bi===bi&&o.ln===ln))out.push({ti,bi,ln,raw})};
+ if(scope==='all'){S.topics.forEach((t,ti)=>t.blocks.forEach((b,bi)=>{if(b.type==='text')b.text.split('\n').forEach((_,ln)=>add(ti,bi,ln))}))}
+ else{let hs=[];if(scope==='page'){const pg=pagesList()[CURP];hs=pg?[...pg.querySelectorAll('[data-ed="line"]')]:[]}else if(scope==='sel'){hs=msHosts().filter(h=>MS.has(msKey(h)))}else if(scope&&scope.nodeType)hs=[scope];
+  hs.forEach(h=>{const a=+h.dataset.ln,z=+(h.dataset.ln2||h.dataset.ln);for(let ln=a;ln<=z;ln++)add(+h.dataset.t,+h.dataset.b,ln)})}
+ return out}
+const pfMark=l=>{const m=String(l).match(/^(​*(?:#{1,3} |- |[0-9٠-٩]+[.)] |\[[^\]]+\] ))/);return m?m[1]:''};
+const pfCnt=(s,r)=>(String(s).match(r)||[]).length;
+const pfTok=s=>String(s).split(/(\s+)/).filter(x=>x!=='');
+function pfOK(a,b){if(!b||a===b)return false;if(pfMark(a)!==pfMark(b))return false;
+ for(const r of [/\|/g,/\*\*/g,/==/g,new RegExp(String.fromCharCode(0x2028),'g'),/​/g,/\$/g])if(pfCnt(a,r)!==pfCnt(b,r))return false;
+ const dg=s=>(s.match(/[0-9٠-٩]+/g)||[]).join(',');if(dg(a)!==dg(b))return false;
+ const ta=a.split(/\s+/),tb=b.split(/\s+/);if(Math.abs(ta.length-tb.length)>Math.max(2,ta.length*.25))return false;
+ let ch=0;const sb=new Set(tb);ta.forEach(w=>{if(!sb.has(w))ch++});return ch<=Math.max(2,Math.ceil(ta.length*.5))}
+function pfDiff(a,b){const pm=pfMark(a);let lab='';if(pm){const m=pm.match(/\[([^\]]+)\]/);lab=m?`<span style="background:#ede9fe;color:#5b21b6;border-radius:6px;padding:0 6px;font-size:12px;margin-inline-end:4px">${esc(m[1])}</span>`:/#/.test(pm)?'<span style="color:#94a3b8;font-size:12px;margin-inline-end:4px">عنوان</span>':'<span style="color:#94a3b8">• </span>';a=a.slice(pm.length);b=b.slice(pm.length)}
+ const r=pfDiff0(a,b);return[lab+r[0],lab+r[1]]}
+function pfDiff0(a,b){const A=pfTok(a),B=pfTok(b),n=A.length,m=B.length;const D=Array.from({length:n+1},()=>new Uint16Array(m+1));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)D[i][j]=A[i]===B[j]?D[i+1][j+1]+1:Math.max(D[i+1][j],D[i][j+1]);
+ let i=0,j=0,o='',nw='';const e=x=>esc(x.split(String.fromCharCode(0x2028)).join(' ').replace(/\u200b/g,' ').replace(/^#{1,3} |\*\*|==/g,''));
+ while(i<n||j<m){if(i<n&&j<m&&A[i]===B[j]){o+=e(A[i]);nw+=e(B[j]);i++;j++}else if(j<m&&(i>=n||D[i][j+1]>=D[i+1][j])){nw+=`<ins>${e(B[j])}</ins>`;j++}else{o+=`<del>${e(A[i])}</del>`;i++}}
+ return[o,nw]}
+async function pfCall(lines){const tok=await FB.auth.currentUser.getIdToken();
+ const r=await fetch(R2URL.replace(/\/+$/,'')+'/ai/proof',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({lines:lines.map((l,i)=>({i,t:l.raw}))}),signal:AbortSignal.timeout?AbortSignal.timeout(90000):undefined});
+ const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||('خطأ '+r.status));return j.fix||[]}
+async function proofRun(scope){try{if(ACT){commitEl(ACT)}}catch(e){}
+ if(!(typeof FB!=='undefined'&&FB&&FB.auth&&FB.auth.currentUser)){toast('سجّل الدخول أولاً');return}
+ const L=pfLines(scope);if(!L.length){toast('ماكو كتابة للتدقيق');return}
+ let o=overlay('✨ جاري التدقيق الإملائي والنحوي...');const res=[];
+ try{for(let k=0;k<L.length;k+=100){const part=L.slice(k,k+100);o.remove();o=overlay(`✨ جاري التدقيق... ${Math.min(k+100,L.length)} من ${L.length} سطر`);
+   const fx=await pfCall(part);fx.forEach(f=>{const l=part[f.i];if(l&&pfOK(l.raw,f.t))res.push(Object.assign({},l,{fx:f.t}))})}
+  o.remove()}catch(e){try{o.remove()}catch(_){}popup('⚠️','تعذّر التدقيق',esc(e.message||String(e))+'<br>تأكد من الإنترنت وجرّب مرة ثانية');return}
+ if(!res.length){popup('✅','الكتابة سليمة',`دققت ${L.length} سطر — ما لگيت أخطاء إملائية أو نحوية.`);return}
+ pfReview(res,L.length)}
+function pfReview(res,total){const sh=$('#obM'),B=$('#obBody');
+ B.innerHTML=`<style>#pfL ins{background:#dcfce7;color:#166534;text-decoration:none;border-radius:4px;padding:0 2px;font-weight:800}#pfL del{background:#fee2e2;color:#b91c1c;border-radius:4px;padding:0 2px}
+  .pfI{display:flex;gap:10px;align-items:flex-start;border:1.5px solid #e2e8f0;border-radius:14px;padding:10px;margin-bottom:8px;cursor:pointer}.pfI.off{opacity:.45}.pfI input{width:20px;height:20px;margin-top:4px;flex:0 0 auto}
+  .pfI .o{color:#64748b;font-size:13.5px;line-height:1.9}.pfI .n{color:#0b1f45;font-size:15px;line-height:1.9;font-weight:600}</style>
+  <div class="sheet-h"><b>✨ التدقيق الإملائي والنحوي</b><button class="x" onclick="$('#obM').classList.add('hidden')">✕</button></div>
+  <div class="muted" style="margin:-4px 0 10px">لگيت أخطاء بـ <b>${res.length}</b> سطر من ${total}. الأحمر = الغلط، الأخضر = التصحيح. شيل الصح من أي سطر ما تريده.</div>
+  <div id="pfL">${res.map((r,k)=>{const[a,b]=pfDiff(r.raw,r.fx);return`<label class="pfI"><input type="checkbox" checked data-k="${k}"><div style="flex:1;min-width:0"><div class="o">${a}</div><div class="n">${b}</div></div></label>`}).join('')}</div>
+  <div style="display:flex;gap:8px;position:sticky;bottom:-16px;background:#fff;padding:10px 0 4px"><button class="btn green" style="flex:2" id="pfGo">✅ طبّق التصحيحات (<span id="pfN">${res.length}</span>)</button><button class="btn" style="flex:1" id="pfNo">إلغاء</button></div>`;
+ sh.classList.remove('hidden');const cnt=()=>{$('#pfN').textContent=B.querySelectorAll('#pfL input:checked').length};
+ B.querySelectorAll('#pfL input').forEach(i=>i.onchange=()=>{i.closest('.pfI').classList.toggle('off',!i.checked);cnt()});
+ $('#pfNo').onclick=()=>sh.classList.add('hidden');
+ $('#pfGo').onclick=async()=>{const pick=[...B.querySelectorAll('#pfL input:checked')].map(i=>res[+i.dataset.k]);sh.classList.add('hidden');let n=0;
+  await msKeepView(async()=>{pick.forEach(r=>{const b=S.topics[r.ti]&&S.topics[r.ti].blocks[r.bi];if(!b)return;const A=b.text.split('\n');if(A[r.ln]===r.raw){A[r.ln]=r.fx;b.text=A.join('\n');n++}});if(n){save();await renderPages()}});
+  toast(n?`✅ تصحّح ${n} سطر`:'ما تغيّر شي')}}
+function proofMenu(){const sh=$('#obM'),B=$('#obBody');const sel=document.body.classList.contains('msel')&&MS.size;
+ B.innerHTML=`<div class="sheet-h"><b>✨ تدقيق إملائي ونحوي — مجاني</b><button class="x" onclick="$('#obM').classList.add('hidden')">✕</button></div>
+  <div class="muted" style="margin:-4px 0 12px">يصحح الهمزات والتاء المربوطة والياء والأخطاء النحوية والطباعية — بدون ما يغيّر المعنى أو المصطلحات. تشوف كل تصحيح قبل ما ينطبق.</div>
+  ${sel?`<button class="upC" data-s="sel"><span class="ui0" style="background:#dbeafe">☑️</span><span class="ut"><b>الأسطر المحددة (${MS.size})</b></span><span class="ua">‹</span></button>`:''}
+  <button class="upC" data-s="page"><span class="ui0" style="background:#e0f2fe">📄</span><span class="ut"><b>هذه الصفحة</b><span>الصفحة اللي گدامك هسه</span></span><span class="ua">‹</span></button>
+  <button class="upC" data-s="all"><span class="ui0" style="background:#dcfce7">📚</span><span class="ut"><b>الملزمة كلها</b><span>كل الصفحات — ياخذ وقت أطول شوية</span></span><span class="ua">‹</span></button>`;
+ sh.classList.remove('hidden');B.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sh.classList.add('hidden');proofRun(b.dataset.s)})}
+(function(){const f=document.querySelector('#fbar .fbbtns');if(f&&!f.querySelector('[data-c="proof"]')){const b=document.createElement('button');b.dataset.c='proof';b.textContent='✨ تدقيق';b.style.cssText='background:#fef3c7;color:#92400e;font-weight:900';
+  b.onpointerdown=e=>e.preventDefault();b.addEventListener('click',e=>{e.stopPropagation();const h=hostOf(ACT);proofRun(h||'page')},true);const m=f.querySelector('[data-c="msel"]');m?m.after(b):f.appendChild(b)}
+ const fs=document.getElementById('fsBar');if(fs&&!fs.querySelector('.proofB')){const b=document.createElement('button');b.className='proofB';b.innerHTML='<i>✨</i>تدقيق';b.onclick=()=>proofMenu();const m=fs.querySelector('.mselB');m?m.after(b):fs.appendChild(b)}})();
+{const _mb2=msBar;msBar=function(){_mb2.apply(this,arguments);const r=document.querySelectorAll('#mselBar .mr')[2];if(r&&!r.querySelector('[data-a="proof"]')){const b=document.createElement('button');b.dataset.a='proof';b.textContent='✨ تدقيق المحدد';b.style.cssText='background:#fef3c7;color:#92400e';b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{if(!MS.size){toast('حدّد أسطر أولاً');return}proofRun('sel')};r.insertBefore(b,r.firstChild)}}}
+
+/* ===== 📘 Word بنفس التصميم: عن طريق PDF (مطابق 100%) بدل القراءة التقريبية ===== */
+function pickDocxSame(){const sh=$('#obM'),B=$('#obBody');
+ B.innerHTML=`<div class="sheet-h"><b>📘 ملزمة Word بنفس تصميمها</b><button class="x" onclick="$('#obM').classList.add('hidden')">✕</button></div>
+ <div class="muted" style="margin:-4px 0 12px;line-height:1.9">حتى تطلع الملزمة <b>مطابقة 100%</b> — بالخطوط والرسوم البيانية والجداول والأشكال — نحوّل الورد إلى PDF أولاً (خطوة وحدة)، وبعدين ترفعه هنا وكل سطر يبقى قابل للتعديل.</div>
+ <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:12px 14px;line-height:2;font-size:14px;color:#0b1f45">
+  <b>📱 بالموبايل (تطبيق Word):</b> افتح الملف ← <b>⋯</b> ← <b>مشاركة / حفظ باسم</b> ← <b>PDF</b><br>
+  <b>📱 تطبيق WPS:</b> افتح الملف ← <b>أدوات</b> ← <b>تصدير إلى PDF</b><br>
+  <b>💻 باللابتوب:</b> ملف ← <b>حفظ باسم</b> ← نوع الملف <b>PDF</b></div>
+ <button class="upC" id="dsPdf" style="margin-top:12px"><span class="ui0" style="background:#dcfce7">🎯</span><span class="ut"><b>عندي ملف PDF — ارفعه بنفس التصميم</b><span>كل صفحة مثل ما هي 100% وكل سطر قابل للتعديل</span></span><span class="ua">‹</span></button>
+ <button class="upC" id="dsNew"><span class="ui0" style="background:#e0f2fe">🎨</span><span class="ut"><b>لا، صمّم الورد بأدوات البرنامج</b><span>تصميم جديد احترافي وكلشي قابل للتعديل</span></span><span class="ua">‹</span></button>`;
+ sh.classList.remove('hidden');
+ $('#dsPdf').onclick=()=>{sh.classList.add('hidden');const i=document.createElement('input');i.type='file';i.accept='application/pdf,.pdf';i.onchange=()=>{const f=i.files[0];if(!f)return;if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){popup('⚠️','هذا مو PDF','حوّل ملف الورد إلى PDF أولاً مثل الخطوات، وبعدين ارفعه.');return}importPdfExact(f)};i.click()};
+ $('#dsNew').onclick=()=>{sh.classList.add('hidden');pickDocx()}}
+
+/* ================= 🧽 إزالة العلامة المائية من الملازم المرفوعة ================= */
+const WMW=310,WMH=438;
+const wmImg=src=>new Promise((r,j)=>{const im=new Image();im.onload=()=>r(im);im.onerror=j;im.src=src});
+const wmL=(r,g,b)=>(.299*r+.587*g+.114*b)/255;
+function wmKeys(){return Object.keys(S.pageBg||{}).filter(k=>S.pageBg[k]).sort((a,b)=>+a.slice(1)-+b.slice(1))}
+async function wmSamples(){let K=wmKeys();if(K.length>40){const st=K.length/40;K=Array.from({length:40},(_,i)=>K[Math.floor(i*st)])}
+ const c=upxCanvas(WMW,WMH),g=c.getContext('2d',{willReadFrequently:true});const out=[];
+ for(const k of K){const im=await wmImg(S.pageBg[k]);g.fillStyle='#fff';g.fillRect(0,0,WMW,WMH);g.drawImage(im,0,0,WMW,WMH);out.push(g.getImageData(0,0,WMW,WMH).data)}return out}
+// تحليل: البكسلات اللي تتكرر بنفس المكان بأغلب الصفحات وفاتحة = علامة مائية
+function wmConsensus(D,rect,minFrac){const N=D.length,n=WMW*WMH;const cnt=new Uint16Array(n),R=new Float32Array(n),G=new Float32Array(n),B=new Float32Array(n);
+ for(const d of D)for(let p=0;p<n;p++){const r=d[p*4],g=d[p*4+1],b=d[p*4+2];if(wmL(r,g,b)<.94){cnt[p]++;R[p]+=r;G[p]+=g;B[p]+=b}}
+ const M=new Uint8Array(n),C=new Uint8ClampedArray(n*4);const need=Math.max(rect?2:3,Math.ceil(N*(minFrac||.6)));
+ for(let p=0;p<n;p++){if(cnt[p]<need)continue;const r=R[p]/cnt[p],g=G[p]/cnt[p],b=B[p]/cnt[p];const x=p%WMW,y=(p/WMW)|0;
+  if(rect){if(x<rect.x0||x>rect.x1||y<rect.y0||y>rect.y1)continue}else if(wmL(r,g,b)<.5)continue;
+  M[p]=1;C[p*4]=r;C[p*4+1]=g;C[p*4+2]=b;C[p*4+3]=255}
+ if(!rect){// نحذف الأجزاء الصغيرة أو اللاصقة بحافة الصفحة (إطارات وترويسات)
+  const seen=new Uint8Array(n),mx=Math.round(WMW*.05),my=Math.round(WMH*.05);const comps=[];
+  for(let p=0;p<n;p++){if(!M[p]||seen[p])continue;const st=[p],comp=[];seen[p]=1;let x0=1e9,y0=1e9,x1=-1,y1=-1;
+   while(st.length){const q=st.pop();comp.push(q);const x=q%WMW,y=(q/WMW)|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=WMW||Y>=WMH)continue;const t=Y*WMW+X;if(M[t]&&!seen[t]){seen[t]=1;st.push(t)}}}
+   const edge=x0<mx||y0<my||x1>WMW-mx||y1>WMH-my;const bw=x1-x0+1,bh=y1-y0+1;const big=bw*bh>n*.004||comp.length>n*.0015;const thin=bw<WMW*.12||bh<WMH*.06,fill=comp.length/(bw*bh);
+   comps.push({comp,x0,y0,x1,y1,bad:edge&&(thin||fill<.04),big})}
+  let U=null;comps.forEach(c=>{if(c.big&&!c.bad){U=U?{x0:Math.min(U.x0,c.x0),y0:Math.min(U.y0,c.y0),x1:Math.max(U.x1,c.x1),y1:Math.max(U.y1,c.y1)}:{x0:c.x0,y0:c.y0,x1:c.x1,y1:c.y1}}});
+  if(U){const ex=WMW*.06,ey=WMH*.04;U={x0:U.x0-ex,y0:U.y0-ey,x1:U.x1+ex,y1:U.y1+ey}}
+  comps.forEach(c=>{const near=U&&c.x0>=U.x0&&c.x1<=U.x1&&c.y0>=U.y0&&c.y1<=U.y1;if(c.bad||(!c.big&&!near))c.comp.forEach(q=>{M[q]=0;C[q*4+3]=0})})}
+ // توسيع بسيط
+ const M2=M.slice(),C2=C.slice();for(let p=0;p<n;p++){if(M[p])continue;const x=p%WMW,y=(p/WMW)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=WMW||Y>=WMH)continue;const t=Y*WMW+X;if(M[t]){M2[p]=1;C2[p*4]=C[t*4];C2[p*4+1]=C[t*4+1];C2[p*4+2]=C[t*4+2];C2[p*4+3]=255;break}}}
+ let k=0;for(let p=0;p<n;p++)k+=M2[p];return{M:M2,C:C2,k}}
+function wmMaskURL(C){const c=upxCanvas(WMW,WMH);c.getContext('2d').putImageData(new ImageData(C,WMW,WMH),0,0);return c.toDataURL('image/png')}
+let WMCACHE=null;async function wmMaskData(url){if(WMCACHE&&WMCACHE.u===url)return WMCACHE.d;const im=await wmImg(url);const c=upxCanvas(WMW,WMH),g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,WMW,WMH).data;WMCACHE={u:url,d};return d}
+// تطبيق القناع على لوحة بأي حجم: يمسح البكسل إذا مو أغمق من لون العلامة
+function wmApply(cv,md,reg,clear){const w=cv.width,h=cv.height;if(!w||!h)return 0;const g=cv.getContext('2d',{willReadFrequently:true});const im=g.getImageData(0,0,w,h),d=im.data;
+ const R=reg||{x:0,y:0,w:1,h:1};let ch=0;
+ for(let y=0;y<h;y++){const fy=R.y+R.h*(y+.5)/h;if(fy<0||fy>=1)continue;const my=Math.min(WMH-1,(fy*WMH)|0);for(let x=0;x<w;x++){const fx=R.x+R.w*(x+.5)/w;if(fx<0||fx>=1)continue;const mi=(my*WMW+Math.min(WMW-1,(fx*WMW)|0))*4;if(!md[mi+3])continue;const p=(y*w+x)*4;
+  if(clear){if(!d[p+3])continue;const a=d[p+3]/255;const Lp=wmL(d[p]*a+255*(1-a),d[p+1]*a+255*(1-a),d[p+2]*a+255*(1-a));const Lw=wmL(md[mi],md[mi+1],md[mi+2]);if(Lp>=Lw-.05){d[p+3]=0;ch++}}
+  else{const Lw=wmL(md[mi],md[mi+1],md[mi+2]),Lp=wmL(d[p],d[p+1],d[p+2]);if(Lp>=Lw-.05){d[p]=d[p+1]=d[p+2]=255;ch++}}}}
+ g.putImageData(im,0,0);return ch}
+async function wmFloats(md,onlyKey){const F=S.floats||{};const P=S.pdfSrc;for(const k of Object.keys(F)){if(k==='p1'||(onlyKey&&k!==onlyKey))continue;for(const f of F[k]||[]){if(!f.src||f.r)continue;
+  try{const im=await wmImg(f.src);const c=upxCanvas(im.naturalWidth,im.naturalHeight);c.getContext('2d').drawImage(im,0,0);
+   const ch=wmApply(c,md,{x:f.x/794,y:f.y/1123,w:f.w/794,h:f.h/1123},true);if(ch){const ns=c.toDataURL('image/png');if(f.o&&f.o.n===f.src.length)f.o.n=ns.length;f.src=ns}c.width=c.height=0}catch(e){}}}}
+async function wmApplyAll(maskURL,onlyKey){const md=await wmMaskData(maskURL);const K=onlyKey?[onlyKey]:wmKeys();
+ try{const bak=await DB.get('wmbak:'+S.pid);if(!bak)await DB.set('wmbak:'+S.pid,{pageBg:Object.assign({},S.pageBg),wm:S.wm||null})}catch(e){}
+ let o=overlay('🧽 جاري إزالة العلامة المائية...');const P=S.pdfSrc;
+ for(let i=0;i<K.length;i++){if(i%3===0){o.remove();o=overlay(`🧽 جاري إزالة العلامة... ${i+1} من ${K.length}`)}const k=K[i];const old=S.pageBg[k];const im=await wmImg(old);
+  const c=upxCanvas(im.naturalWidth,im.naturalHeight);c.getContext('2d').drawImage(im,0,0);wmApply(c,md);const nw=c.toDataURL('image/jpeg',.88);c.width=c.height=0;S.pageBg[k]=nw;
+  if(P&&P.pg){const h0=hiH(old);if(P.pg[h0]!=null){P.pg[hiH(nw)]=P.pg[h0]}}}
+ await wmFloats(md,onlyKey);
+ if(!onlyKey){S.wm=S.wm||{};S.wm.mask=maskURL}else{S.wm=S.wm||{};S.wm.pages=S.wm.pages||{};S.wm.pages[onlyKey]=maskURL}
+ o.remove();save();try{renderFloats()}catch(e){}await renderPages()}
+// العلامة المكتوبة كنص (بالتصميم المطابق): نص يتكرر بأغلب الصفحات
+function wmTextFloats(){const F=S.floats||{},keys=Object.keys(F).filter(k=>k!=='p1'&&(F[k]||[]).length);const N=keys.length;if(N<3)return[];const by={};
+ keys.forEach(k=>F[k].forEach(f=>{const t=String(f.gt&&f.gt.t||'').replace(/\s+/g,' ').trim();if(t.length<3)return;(by[t]=by[t]||new Set()).add(k)}));
+ const bad=new Set(Object.keys(by).filter(t=>by[t].size>=Math.max(3,Math.ceil(N*.6))));
+ // ما نحذف أرقام الصفحات أو الترويسة الصغيرة بالحافة
+ const out=[];keys.forEach(k=>F[k].forEach(f=>{const t=String(f.gt&&f.gt.t||'').replace(/\s+/g,' ').trim();if(!bad.has(t))return;const cy=(f.y+f.h/2)/1123;if(cy<.07||cy>.93)return;out.push({k,id:f.id,t})}));return out}
+// إعادة الرسم بدقة عالية تحترم الإزالة
+{const _hr=hiRender;hiRender=async function(n){const R=await _hr.apply(this,arguments);try{if(R&&R.A&&S.wm){let u=S.wm.mask;const key=Object.keys(S.pageBg||{}).find(k=>S.pdfSrc&&S.pdfSrc.pg[hiH(S.pageBg[k])]===n);if(key&&S.wm.pages&&S.wm.pages[key])u=S.wm.pages[key];if(u){const md=await wmMaskData(u);wmApply(R.A,md);if(R.T){const TW=R.A.width,TH=R.A.height;wmApply(R.T,md,{x:R.ox/TW,y:R.oy/TH,w:R.T.width/TW,h:R.T.height/TH},true)}}}}catch(e){console.warn('wm hi',e)}return R}}
+async function wmPreview(maskURL){const K=wmKeys();const key=K[Math.min(K.length-1,Math.floor(K.length/2))];const im=await wmImg(S.pageBg[key]);const w=300,h=Math.round(300*im.naturalHeight/im.naturalWidth);
+ const a=upxCanvas(w,h);a.getContext('2d').drawImage(im,0,0,w,h);const b=upxCanvas(w,h);b.getContext('2d').drawImage(im,0,0,w,h);wmApply(b,await wmMaskData(maskURL));return[a.toDataURL('image/jpeg',.8),b.toDataURL('image/jpeg',.8)]}
+async function wmAuto(){if(wmKeys().length<3){popup('ℹ️','الملزمة صفحاتها قليلة','الإزالة التلقائية تحتاج 3 صفحات أو أكثر — استخدم «✋ حدّدها بإصبعك».');return}
+ let o=overlay('🔍 جاري البحث عن العلامة المائية...');let r,tf;try{const D=await wmSamples();r=wmConsensus(D);tf=wmTextFloats()}catch(e){o.remove();popup('⚠️','تعذّر التحليل',esc(e.message||e));return}o.remove();
+ if(r.k<WMW*WMH*.0015&&!tf.length){popup('🔍','ما لگيت علامة مائية ثابتة','جرّب «✋ حدّدها بإصبعك» وارسم مربع حول العلامة.');return}
+ const url=r.k>=WMW*WMH*.0015?wmMaskURL(r.C):null;let pv=null;if(url)pv=await wmPreview(url);
+ const sh=$('#obM'),B=$('#obBody');B.innerHTML=`<div class="sheet-h"><b>🧽 لگيت العلامة المائية</b><button class="x" onclick="$('#obM').classList.add('hidden')">✕</button></div>
+  ${pv?`<div style="display:flex;gap:10px;justify-content:center;margin:6px 0 10px"><div style="text-align:center;flex:1"><img src="${pv[0]}" style="width:100%;border-radius:10px;border:1px solid #e2e8f0"><div class="muted">قبل</div></div><div style="text-align:center;flex:1"><img src="${pv[1]}" style="width:100%;border-radius:10px;border:2px solid #16a34a"><div class="muted">بعد</div></div></div>`:''}
+  ${tf.length?`<div class="muted" style="margin-bottom:8px">✍️ ونص متكرر بكل الصفحات: <b>${esc([...new Set(tf.map(x=>x.t))].slice(0,3).join('، '))}</b> (${tf.length} مرة)</div>`:''}
+  <button class="btn green" style="width:100%;padding:13px" id="wmGo">✅ احذفها من كل الصفحات</button>`;sh.classList.remove('hidden');
+ $('#wmGo').onclick=async()=>{sh.classList.add('hidden');if(tf.length){const F=S.floats;tf.forEach(x=>{F[x.k]=(F[x.k]||[]).filter(f=>f.id!==x.id)})}if(url)await wmApplyAll(url);else{save();try{renderFloats()}catch(e){}await renderPages()}toast('🧽 انحذفت العلامة المائية — إذا بقى أثر استخدم «✋ حدّدها بإصبعك»',5000)}}
+function wmManual(){const pw=pagesList()[CURP];const key=FLKEY(CURP);if(!pw||CURP===0||!S.pageBg||!S.pageBg[key]){toast('افتح صفحة من صفحات الملزمة (مو الغلاف) وبعدين اختار التحديد');return}
+ const p=pw.querySelector('.page');p.scrollIntoView({block:'center'});const L=document.createElement('div');L.style.cssText='position:absolute;inset:0;z-index:60;cursor:crosshair;touch-action:none;background:rgba(15,23,42,.08)';
+ const box=document.createElement('div');box.style.cssText='position:absolute;border:2.5px dashed #ef4444;background:rgba(239,68,68,.15);display:none;border-radius:6px';L.appendChild(box);
+ const bar=document.createElement('div');bar.className='ui';bar.style.cssText='position:fixed;left:50%;bottom:calc(var(--bnH,0px) + 16px);transform:translateX(-50%);z-index:9500;background:#0b1f45;color:#fff;border-radius:16px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.3);font:800 13px Cairo,sans-serif;max-width:94vw';
+ bar.innerHTML='<span style="padding:6px 8px">✋ ارسم مربع حول العلامة المائية</span><button class="btn sm green" id="wmA" disabled>كل الصفحات</button><button class="btn sm" id="wmP" disabled>هذه الصفحة</button><button class="btn sm" id="wmX">إلغاء</button>';
+ if(getComputedStyle(p).position==='static')p.style.position='relative';p.appendChild(L);document.body.appendChild(bar);let st=null,R=null;
+ const pos=e=>{const r=p.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}};
+ L.onpointerdown=e=>{e.preventDefault();L.setPointerCapture(e.pointerId);st=pos(e);R=null};
+ L.onpointermove=e=>{if(!st)return;const q=pos(e);R={x0:Math.min(st.x,q.x),y0:Math.min(st.y,q.y),x1:Math.max(st.x,q.x),y1:Math.max(st.y,q.y)};Object.assign(box.style,{display:'block',left:R.x0*100+'%',top:R.y0*100+'%',width:(R.x1-R.x0)*100+'%',height:(R.y1-R.y0)*100+'%'})};
+ L.onpointerup=()=>{st=null;const ok=R&&(R.x1-R.x0)>.02&&(R.y1-R.y0)>.01;bar.querySelector('#wmA').disabled=!ok;bar.querySelector('#wmP').disabled=!ok};
+ const end=()=>{L.remove();bar.remove()};bar.querySelector('#wmX').onclick=end;
+ const go=async all=>{end();const rc={x0:Math.floor(R.x0*WMW),y0:Math.floor(R.y0*WMH),x1:Math.ceil(R.x1*WMW),y1:Math.ceil(R.y1*WMH)};let C;
+  const area=(rc.x1-rc.x0)*(rc.y1-rc.y0);
+  if(all&&wmKeys().length>=3){const r=wmConsensus(await wmSamples(),rc,.4);C=r.C;if(r.k<area*.03)C=null}
+  if(!C){// ما اكو تكرار: نمسح كل البكسلات الفاتحة داخل المربع
+   C=new Uint8ClampedArray(WMW*WMH*4);if(!all){const im=await wmImg(S.pageBg[key]);const c=upxCanvas(WMW,WMH),g=c.getContext('2d');g.drawImage(im,0,0,WMW,WMH);const d=g.getImageData(0,0,WMW,WMH).data;
+     for(let y=rc.y0;y<rc.y1;y++)for(let x=rc.x0;x<rc.x1;x++){const p=(y*WMW+x)*4;const L0=wmL(d[p],d[p+1],d[p+2]);if(L0<.94&&L0>.42){C[p]=d[p];C[p+1]=d[p+1];C[p+2]=d[p+2];C[p+3]=255}}}
+   else for(let y=rc.y0;y<rc.y1;y++)for(let x=rc.x0;x<rc.x1;x++){const p=(y*WMW+x)*4;C[p]=C[p+1]=C[p+2]=150;C[p+3]=255}}
+  // ندمج ويا القناع السابق
+  if(all&&S.wm&&S.wm.mask){const md=await wmMaskData(S.wm.mask);for(let i=0;i<md.length;i+=4)if(md[i+3]&&!C[i+3]){C[i]=md[i];C[i+1]=md[i+1];C[i+2]=md[i+2];C[i+3]=255}}
+  const url=wmMaskURL(C);if(all){const pv=await wmPreview(url);
+   if(!await ask('🧽 تأكيد',{msg:`<div style="display:flex;gap:8px"><img src="${pv[0]}" style="width:48%;border-radius:8px"><img src="${pv[1]}" style="width:48%;border-radius:8px;border:2px solid #16a34a"></div>قبل ← بعد. نحذفها من كل الصفحات؟`,yes:'✅ نعم',no:'لا'}))return}
+  await wmApplyAll(url,all?null:key);toast('🧽 تم')};
+ bar.querySelector('#wmA').onclick=()=>go(true);bar.querySelector('#wmP').onclick=()=>go(false)}
+async function wmUndo(){const b=await DB.get('wmbak:'+S.pid);if(!b){toast('ماكو شي نرجعه');return}S.pageBg=b.pageBg;S.wm=b.wm;if(S.pdfSrc){}await DB.set('wmbak:'+S.pid,null);save();try{renderFloats()}catch(e){}await renderPages();toast('↩️ رجعت الصفحات مثل ما چانت')}
+async function wmMenu(){if(!wmKeys().length){popup('ℹ️','هذا الخيار للملازم المرفوعة','إزالة العلامة المائية تشتغل على الملازم المرفوعة PDF أو صور (نفس التصميم). بالتصميم العادي تگدر تشيل العلامة من 💧 علامة مائية.');return}
+ const has=!!(await DB.get('wmbak:'+S.pid).catch(()=>null));const sh=$('#obM'),B=$('#obBody');
+ B.innerHTML=`<div class="sheet-h"><b>🧽 إزالة العلامة المائية</b><button class="x" onclick="$('#obM').classList.add('hidden')">✕</button></div>
+  <label style="display:flex;gap:10px;align-items:flex-start;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:12px;padding:10px;margin-bottom:12px;font-size:13.5px;line-height:1.8;color:#7c2d12"><input type="checkbox" id="wmOwn" style="width:20px;height:20px;margin-top:3px;flex:0 0 auto"><span>أؤكد إن هاي الملزمة <b>ملكي</b> أو عندي <b>إذن من صاحبها</b> بإزالة العلامة المائية.</span></label>
+  <button class="upC" data-w="auto"><span class="ui0" style="background:#dcfce7">🔍</span><span class="ut"><b>إزالة تلقائية</b><span>يلگي العلامة المتكررة بكل الصفحات ويشيلها — والكتابة تبقى</span></span><span class="ua">‹</span></button>
+  <button class="upC" data-w="man"><span class="ui0" style="background:#fee2e2">✋</span><span class="ut"><b>حدّدها بإصبعك</b><span>ترسم مربع حول العلامة بالصفحة اللي گدامك</span></span><span class="ua">‹</span></button>
+  ${has?`<button class="upC" data-w="undo"><span class="ui0" style="background:#f1f5f9">↩️</span><span class="ut"><b>رجّع الصفحات مثل ما چانت</b></span><span class="ua">‹</span></button>`:''}`;
+ sh.classList.remove('hidden');B.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const a=b.dataset.w;if(a!=='undo'&&!$('#wmOwn').checked){toast('أكّد إن الملزمة ملكك أو عندك إذن');$('#wmOwn').parentElement.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:250});return}
+  sh.classList.add('hidden');if(a==='auto')wmAuto();else if(a==='man'){if(!document.body.classList.contains('fs'))try{enterFS()}catch(e){}setTimeout(wmManual,250)}else wmUndo()})}
+{const _tpW=toolPage;toolPage=function(){_tpW.apply(this,arguments);const B=$('#obBody');if(!B||B.querySelector('#npWm')||!wmKeys().length)return;const d=document.createElement('div');d.className='pimp';d.id='npWm';d.style.cssText='border-color:#f97316;background:#fff7ed';
+ d.innerHTML='<b>🧽 إزالة العلامة المائية</b><span>من صفحات الملزمة المرفوعة — تلقائياً أو تحددها بإصبعك</span>';B.appendChild(d);d.onclick=()=>{$('#obM').classList.add('hidden');setTimeout(wmMenu,80)}}}
+
+/* ================= 🎯 نفس التصميم بدون أي قص: الصفحة كاملة، والسطر يصير قابل للتعديل لما تختاره ================= */
+(function(){const st=document.createElement('style');st.textContent=`.lnHL{position:absolute;border:2px solid #2563eb;background:rgba(37,99,235,.10);border-radius:4px;pointer-events:none;z-index:40}
+#lnChip{position:fixed;z-index:9600;display:flex;gap:6px;background:#0b1f45;border-radius:999px;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,.3)}#lnChip button{border:0;border-radius:999px;padding:7px 14px;font:900 13px Cairo,sans-serif;background:#ffd54f;color:#0b1f45}#lnChip button.x{background:#334155;color:#fff;padding:7px 11px}`;document.head.appendChild(st)})();
+function lnHide(){document.querySelectorAll('.lnHL').forEach(x=>x.remove());const c=document.getElementById('lnChip');if(c)c.remove()}
+function lnAt(key,px,py){const L=(S.lines||{})[key]||[];let best=null,bd=1e9;L.forEach(f=>{const pad=Math.max(3,f.h*.25);if(px>=f.x-4&&px<=f.x+f.w+4&&py>=f.y-pad&&py<=f.y+f.h+pad){const d=Math.abs(py-(f.y+f.h/2));if(d<bd){bd=d;best=f}}});return best}
+// نلتقط الضغط على الصفحة قبل باقي الأدوات
+document.addEventListener('click',e=>{if(document.body.classList.contains('exporting')||document.body.classList.contains('msel'))return;const p=e.target.closest&&e.target.closest('#pages .page.bgpg');if(!p||e.target.closest('.flt'))return;
+ const pw=p.closest('.pw'),i=pagesList().indexOf(pw);if(i<0)return;const key=FLKEY(i);if(!((S.lines||{})[key]||[]).length)return;
+ if(!document.body.classList.contains('fs'))return;// بالتصفح: الضغط يفتح الصفحة مثل قبل
+ const r=p.getBoundingClientRect(),px=(e.clientX-r.left)*794/r.width,py=(e.clientY-r.top)*1123/r.height;const f=lnAt(key,px,py);lnHide();if(!f)return;
+ e.preventDefault();e.stopPropagation();try{flDeselect()}catch(_){}
+ const hl=document.createElement('div');hl.className='lnHL';Object.assign(hl.style,{left:(f.x-3)/794*100+'%',top:(f.y-3)/1123*100+'%',width:(f.w+6)/794*100+'%',height:(f.h+6)/1123*100+'%'});if(getComputedStyle(p).position==='static')p.style.position='relative';p.appendChild(hl);
+ const c=document.createElement('div');c.id='lnChip';c.className='ui';c.innerHTML='<button data-a="ed">✏️ تعديل السطر</button><button data-a="del">🗑 حذف</button><button class="x" data-a="x">✕</button>';document.body.appendChild(c);
+ const hr=hl.getBoundingClientRect();const cw=c.offsetWidth||220;c.style.left=Math.max(8,Math.min(innerWidth-cw-8,hr.left+hr.width/2-cw/2))+'px';c.style.top=Math.max(70,hr.top-52)+'px';
+ c.querySelectorAll('button').forEach(b=>{b.onpointerdown=ev=>ev.preventDefault();b.onclick=async ev=>{ev.stopPropagation();const a=b.dataset.a;lnHide();if(a==='x')return;const fl=await lnActivate(key,f);if(fl&&a==='del'){S.floats[key]=(S.floats[key]||[]).filter(x=>x.id!==fl.id);save();renderFloats();toast('🗑 انحذف السطر')}}})},true);
+document.addEventListener('pointerdown',e=>{if(!e.target.closest||e.target.closest('#lnChip'))return;if(document.getElementById('lnChip')&&!e.target.closest('#pages .page'))lnHide()},true);
+// تحويل السطر لعنصر قابل للتعديل: قص من طبقة الكتابة الأصلية بدون أي قطع + مسحه من الخلفية
+async function lnActivate(key,f){let o=overlay('✏️ جاري تجهيز السطر...');try{
+ const P=S.pdfSrc;const AWp=1240/794;let crop=null,er=null,rect=null,clr=[];
+ if(P&&f.o&&f.o.pg){const R=await hiRender(f.o.pg,1);if(R&&R.T&&R.A){const T=R.T,ox=R.ox,oy=R.oy;
+   const g0=f.o;const padY=Math.round(g0.h*.45),padX=8;rect={x0:Math.max(0,g0.x0-padX),y0:Math.max(0,g0.y0-padY),w:g0.w+padX*2,h:g0.h+padY*2};
+   // نمسح أجزاء السطور الثانية (وسطها فقط) حتى ما تدخل بالقص
+   ((S.lines[key]||[]).concat((S.floats[key]||[]).filter(x=>x.act))).forEach(q=>{if(q===f||!q.o)return;const c0={x0:q.o.x0,y0:q.o.y0+q.o.h*.28,x1:q.o.x0+q.o.w,y1:q.o.y0+q.o.h*.72};
+    if(c0.x1<rect.x0||c0.x0>rect.x0+rect.w||c0.y1<rect.y0||c0.y0>rect.y0+rect.h)return;clr.push(c0)});
+   const c=upxCanvas(rect.w,rect.h),g=c.getContext('2d');g.drawImage(T,rect.x0-ox,rect.y0-oy,rect.w,rect.h,0,0,rect.w,rect.h);clr.forEach(q=>g.clearRect(q.x0-rect.x0,q.y0-rect.y0,q.x1-q.x0,q.y1-q.y0));
+   // لون الخلفية حول السطر
+   const A=R.A.getContext('2d').getImageData(rect.x0,rect.y0,rect.w,rect.h).data,td=g.getImageData(0,0,rect.w,rect.h).data;let rs=0,gs=0,bs=0,n=0;
+   for(let p=0;p<td.length;p+=16){if(td[p+3]<10){rs+=A[p];gs+=A[p+1];bs+=A[p+2];n++}}er=n?[Math.round(rs/n),Math.round(gs/n),Math.round(bs/n)]:[255,255,255];
+   crop=c;R.A.width=R.A.height=0;T.width=T.height=0}}
+ const fl=JSON.parse(JSON.stringify(f));fl.id=uid();fl.act=1;
+ if(crop){fl.src=crop.toDataURL('image/png');fl.iw=rect.w;fl.ih=rect.h;fl.x=Math.round(rect.x0/AWp);fl.y=Math.round(rect.y0/AWp);fl.w=Math.round(rect.w/AWp);fl.h=Math.round(rect.h/AWp);fl.o={x0:rect.x0,y0:rect.y0,w:rect.w,h:rect.h,pg:f.o.pg,n:fl.src.length,clr};fl.erc=er;delete fl.er;
+  // نمسح السطر من صورة الخلفية (بكسلات الكتابة فقط)
+  const bgSrc=S.pageBg[key]||(key==='p1'&&S.coverBg&&S.coverBg.src);const im=await wmImg(bgSrc);const sc=im.naturalWidth/1240;const bc=upxCanvas(im.naturalWidth,im.naturalHeight),bg=bc.getContext('2d',{willReadFrequently:true});bg.drawImage(im,0,0);
+  const bx=Math.floor(rect.x0*sc),by=Math.floor(rect.y0*sc),bw=Math.ceil(rect.w*sc),bh=Math.ceil(rect.h*sc);const B=bg.getImageData(bx,by,bw,bh);const cd=crop.getContext('2d').getImageData(0,0,rect.w,rect.h).data;
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){let hit=false;const cx=Math.floor(x/sc),cy=Math.floor(y/sc);for(let dy=-1;dy<=1&&!hit;dy++)for(let dx=-1;dx<=1&&!hit;dx++){const X=cx+dx,Y=cy+dy;if(X<0||Y<0||X>=rect.w||Y>=rect.h)continue;if(cd[(Y*rect.w+X)*4+3]>25)hit=true}
+   if(hit){const q=(y*bw+x)*4;B.data[q]=er[0];B.data[q+1]=er[1];B.data[q+2]=er[2]}}
+  bg.putImageData(B,bx,by);const ns=bc.toDataURL('image/jpeg',.9);bc.width=bc.height=0;
+  if(P&&P.pg){const h0=hiH(bgSrc);if(P.pg[h0]!=null)P.pg[hiH(ns)]=P.pg[h0]}if(key==='p1'&&!S.pageBg[key])S.coverBg.src=ns;else S.pageBg[key]=ns;crop.width=crop.height=0}
+ S.lines[key]=(S.lines[key]||[]).filter(x=>x!==f);(S.floats[key]=S.floats[key]||[]).push(fl);save();renderFloats();
+ FSEL=fl.id;FPAN=false;FTX=null;const d=document.querySelector(`#pages .flt[data-fid="${fl.id}"]`);if(d)d.classList.add('sel');try{flBarShow()}catch(_){}
+ o.remove();return fl}catch(e){try{o.remove()}catch(_){}popup('⚠️','تعذّر تجهيز السطر',esc(e.message||e));return null}}
+// الحفظ بدقة عالية: نمسح الأسطر المعدّلة من الصفحة الأصلية، ونقص السطر بنفس المناطق الممسوحة
+{const _hr2=hiRender;hiRender=async function(n,k){const R=await _hr2.apply(this,arguments);try{if(R&&R.A&&R.T&&S.flatV&&k!==1){const key=Object.keys(S.floats||{}).find(kk=>(S.floats[kk]||[]).some(f=>f.act&&f.o&&f.o.pg===n));
+   if(key){const ag=R.A.getContext('2d',{willReadFrequently:true}),tg=R.T.getContext('2d',{willReadFrequently:true});
+    for(const f of S.floats[key]){if(!f.act||!f.o||f.o.pg!==n)continue;const x=Math.round(f.o.x0*k),y=Math.round(f.o.y0*k),w=Math.round(f.o.w*k),h=Math.round(f.o.h*k);
+     const td=tg.getImageData(x-R.ox,y-R.oy,w,h);(f.o.clr||[]).forEach(q=>{const X0=Math.round((q.x0-f.o.x0)*k),Y0=Math.round((q.y0-f.o.y0)*k),X1=Math.round((q.x1-f.o.x0)*k),Y1=Math.round((q.y1-f.o.y0)*k);for(let yy=Math.max(0,Y0);yy<Math.min(h,Y1);yy++)for(let xx=Math.max(0,X0);xx<Math.min(w,X1);xx++)td.data[(yy*w+xx)*4+3]=0});
+     const A=ag.getImageData(x,y,w,h);const c=f.erc||[255,255,255];for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){let hit=false;for(let dy=-1;dy<=1&&!hit;dy++)for(let dx=-1;dx<=1&&!hit;dx++){const X=xx+dx,Y=yy+dy;if(X<0||Y<0||X>=w||Y>=h)continue;if(td.data[(Y*w+X)*4+3]>25)hit=true}if(hit){const q=(yy*w+xx)*4;A.data[q]=c[0];A.data[q+1]=c[1];A.data[q+2]=c[2]}}
+     ag.putImageData(A,x,y)}}}}catch(e){console.warn('act hi',e)}return R}}
+// قص الدقة العالية: نفس المناطق الممسوحة
+{const _hp=hiPrep;hiPrep=async function(p,q){const r=await _hp.apply(this,arguments);try{const pw=p.closest('.pw');const i=pagesList().indexOf(pw);const key=FLKEY(i);
+  for(const f of (S.floats||{})[key]||[]){if(!f.act||!f.o||!(f.o.clr||[]).length)continue;const im=p.querySelector(`.flt[data-fid="${f.id}"] img.fi`);if(!im||im.src===f.src)continue;
+   const I=await wmImg(im.src);const c=upxCanvas(I.naturalWidth,I.naturalHeight),g=c.getContext('2d');g.drawImage(I,0,0);const k=I.naturalWidth/f.o.w;f.o.clr.forEach(z=>g.clearRect((z.x0-f.o.x0)*k,(z.y0-f.o.y0)*k,(z.x1-z.x0)*k,(z.y1-z.y0)*k));im.src=c.toDataURL('image/png');await new Promise(rr=>{im.onload=rr;im.onerror=rr})}}catch(e){}return r}}
+// منع تحرّك الأسطر أثناء التصفح: أول لمسة تحدد السطر بس، والسحب يصير بعد ما يتحدد
+(function(){let cand=null;document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const d=e.target.closest&&e.target.closest('#pages .flt');if(!d||d.classList.contains('sel'))return;
+  e.stopPropagation();cand={d,x:e.clientX,y:e.clientY,t:Date.now()}},true);
+ document.addEventListener('pointerup',e=>{if(!cand)return;const c=cand;cand=null;if(Math.hypot(e.clientX-c.x,e.clientY-c.y)>10||Date.now()-c.t>600)return;
+  const id=c.d.dataset.fid;FSEL=id;FPAN=false;FTX=null;document.querySelectorAll('#pages .flt.sel').forEach(x=>x.classList.remove('sel','pan'));c.d.classList.add('sel');FL_T=Date.now();try{flBarShow()}catch(_){}},true);
+ document.addEventListener('pointercancel',()=>{cand=null},true)})();
+
+/* ===== Word ← تصميم جديد: نفس ترتيب الـ PDF (فصول، مواضيع، تعاريف، أسئلة...) ===== */
+{const _idx=importDocx;importDocx=async function(file){const before=S&&S.pid;const r=await _idx.apply(this,arguments);try{if(!S||S.pid===before||!S.topics||!S.topics.length)return r;
+ const blocks=[];S.topics.forEach(t=>{blocks.push({id:uid(),type:'text',text:(t.title?'# '+t.title+'\n':'')});t.blocks.forEach(b=>blocks.push(b))});
+ const st=pdfStruct({title:S.title,blocks,noLam:1});if(st&&st.topics&&st.topics.length&&(st.mode==='mark'||st.nQ)){S.topics=st.topics;if(st.topics.length>1)S.showToc=true;save();try{renderTopics()}catch(e){}await renderPages()}}catch(e){console.warn('docx struct',e)}return r}}
 
 /* ===================== رفع ملزمة Word (.docx) وتصميمها بأدوات البرنامج ===================== */
 async function dxUnzip(buf){const u8=new Uint8Array(buf),dv=new DataView(buf);let e=u8.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('مو ملف Word صحيح');
