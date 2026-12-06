@@ -7943,6 +7943,47 @@ hwBlobBox=function(im,box){const P=hwPics(im);return hwPickPic(P,box)};
 function hwColorful(src){return new Promise(ok=>{const im=new Image();im.onload=()=>{try{const k=Math.min(1,200/Math.max(im.width,im.height)),W=Math.max(1,Math.round(im.width*k)),H=Math.max(1,Math.round(im.height*k));const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,W,H);const d=g.getImageData(0,0,W,H).data;let col=0,fill=0;const N=W*H;
  for(let i=0;i<N;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],M=Math.max(r,gg,b),m=Math.min(r,gg,b),L=(r+gg+b)/3;if(M-m>40&&L<235)col++;if(L<200)fill++}ok(col/N>.06||fill/N>.35)}catch(e){ok(false)}};im.onerror=()=>ok(false);im.src=src})}
 
+/* ===== 🖼️ صور بصفحات خط اليد ما انقرت كـ«شكل» ← نعرضها للأستاذ يختار (الخارطة ✓ — الزخرفة ✗) وتنحط بمكانها ===== */
+async function hwMissingPics(){if(!HW||!HW.pages||HW.picsAsked)return;HW.picsAsked=1;const C=[];
+ let o=null;try{o=overlay('🔍 جاري البحث عن الصور بالصفحات...')}catch(_){}
+ try{for(let i=0;i<HW.pages.length;i++){const p=HW.pages[i];if(!p||!p.src||!p.blocks)continue;const im=await new Promise(ok=>{const x=new Image();x.onload=()=>ok(x);x.onerror=()=>ok(null);x.src=p.src});if(!im)continue;
+   const P=hwPics(im);const figs=p.blocks.filter(b=>b.k==='fig').map(b=>hwPickPic(P,b.box)||b.box);
+   P.forEach(b=>{const ov=figs.some(f=>{const ia=Math.max(0,Math.min(f[2],b[2])-Math.max(f[0],b[0]))*Math.max(0,Math.min(f[3],b[3])-Math.max(f[1],b[1]));return ia>.3*(b[2]-b[0])*(b[3]-b[1])});if(ov)return;
+    const edge=b[0]<40||b[1]<40||b[2]>960||b[3]>960;const c=document.createElement('canvas');const sx=b[1]/1000*im.width,sy=b[0]/1000*im.height,sw=(b[3]-b[1])/1000*im.width,sh=(b[2]-b[0])/1000*im.height,k=Math.min(1,220/Math.max(sw,sh));c.width=Math.max(1,sw*k);c.height=Math.max(1,sh*k);c.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);
+    C.push({i,b,th:c.toDataURL('image/jpeg',.7),on:!edge})})}}catch(e){console.warn('pics',e)}finally{try{o&&o.remove()}catch(_){}}
+ if(!C.length)return;
+ const pick=await new Promise(res=>{const sh=$('#obM'),B=$('#obBody');
+  B.innerHTML=`<div class="sheet-h"><b>🖼️ لگينا صور بالصفحات</b><button class="x" id="mpX">✕</button></div>
+   <div class="muted" style="margin:-4px 0 10px">هاي الصور موجودة بالصفحات بس ما انقرت كرسم. اختار اللي هي جزء من الدرس (مثل الخارطة) — والزخارف (ورد، صور تزيين) شيل عنها الصح.</div>
+   <div id="mpL" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${C.map((c,k)=>`<label style="border:2px solid ${c.on?'#22c55e':'#e2e8f0'};border-radius:14px;padding:6px;text-align:center;cursor:pointer;display:block"><img src="${c.th}" style="max-width:100%;max-height:140px;border-radius:8px"><div style="font:700 13px Cairo;margin-top:4px"><input type="checkbox" data-k="${k}" ${c.on?'checked':''} style="width:18px;height:18px;vertical-align:middle"> صفحة ${c.i+1}</div></label>`).join('')}</div>
+   <button class="btn" id="mpOk" style="width:100%;margin-top:12px;padding:13px;font-weight:900;background:#16a34a;color:#fff;border:0;border-radius:14px">✅ أضف الصور المختارة بمكانها</button>`;
+  sh.classList.remove('hidden');B.querySelectorAll('#mpL input').forEach(x=>x.onchange=()=>{x.closest('label').style.borderColor=x.checked?'#22c55e':'#e2e8f0'});
+  $('#mpOk').onclick=()=>{const s=[...B.querySelectorAll('#mpL input')].filter(x=>x.checked).map(x=>C[+x.dataset.k]);sh.classList.add('hidden');res(s)};$('#mpX').onclick=()=>{sh.classList.add('hidden');res([])}});
+ if(!pick.length)return;const by={};pick.forEach(c=>(by[c.i]=by[c.i]||[]).push(c.b));
+ for(const i of Object.keys(by)){const p=HW.pages[+i];try{hwSplit(p)}catch(_){}
+  by[i].sort((a,b)=>a[0]-b[0]).forEach(box=>{const cy=box[0];let at=p.blocks.length;for(let j=0;j<p.blocks.length;j++){const bb=p.blocks[j].box;if(bb&&bb[0]>cy+5&&!(bb[1]>=box[3]||bb[3]<=box[1])&&bb[0]>=box[0]){at=j;break}if(bb&&bb[0]>cy+((box[2]-box[0])*.5)){at=j;break}}
+   p.blocks.splice(at,0,{k:'fig',box:box.slice(),n:1,c:'',t:''})});
+  p.figs=await hwCrop(p,p.blocks.filter(b=>b.k==='fig').map(b=>b.box));p.md=hwJoin(p)}
+ try{DB.set('hw:cur',HW)}catch(_){}}
+{const _hb=hwBuild;hwBuild=async function(){try{await hwMissingPics()}catch(e){console.warn(e)}return _hb.apply(this,arguments)}}
+
+/* ===== 📝 مثل الورد: لما تضيف سطر/فراغ والصفحة تمتلي، الكلام اللي تحت ينزل للصفحة الجاية فوراً، والمؤشر يبقى بمكانه ===== */
+let LRF_T=null,LRF_BUSY=false;
+function lrfOver(el){try{const pb=el&&el.closest('.pb');return pb&&pb.scrollHeight>pb.clientHeight+2}catch(_){return false}}
+async function liveReflow(){if(LRF_BUSY)return;const a=ACT||document.activeElement;if(!a||!isEd(a))return;const host=hostOf(a);if(!host)return;const d=host.dataset;const key={t:d.t,b:d.b,ln:d.ln};
+ let off=0;try{const s=getSelection();if(s.rangeCount){const r=s.getRangeAt(0),pre=document.createRange();pre.selectNodeContents(a);pre.setEnd(r.startContainer,r.startOffset);off=pre.toString().length}}catch(_){}
+ LRF_BUSY=true;try{commitEl(a);await renderPages();try{enableInline()}catch(_){}
+  const el=document.querySelector(`#pages [data-ed="line"][data-t="${key.t}"][data-b="${key.b}"][data-ln="${key.ln}"] .etx`);
+  if(el){document.body.classList.add('editing');el.focus();try{let n=off;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let tn,placed=false;while(tn=w.nextNode()){if(n<=tn.length){const r=document.createRange();r.setStart(tn,n);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r);placed=true;break}n-=tn.length}if(!placed)caret(el,true)}catch(_){caret(el,true)}
+   ACT=el;try{fbarShow(el)}catch(_){}el.scrollIntoView({block:'center'})}}catch(e){console.warn('reflow',e)}finally{LRF_BUSY=false}}
+function lrfSoon(el,ms){clearTimeout(LRF_T);LRF_T=setTimeout(()=>{if(lrfOver(el||ACT))liveReflow()},ms||250)}
+{const _il=insertLineAfter;insertLineAfter=function(){const el=_il.apply(this,arguments);try{lrfSoon(el,60)}catch(_){}return el}}
+{const _dl=deleteLine;deleteLine=function(host){const pg=host&&host.closest('.pw');const r=_dl.apply(this,arguments);try{clearTimeout(LRF_T);LRF_T=setTimeout(()=>{const nx=pg&&pg.nextElementSibling;if(nx&&ACT)liveReflow()},400)}catch(_){}return r}}
+document.getElementById('pages').addEventListener('input',e=>{const el=e.target;if(!isEd(el))return;lrfSoon(el,700)});
+// الأسطر الفارغة اللي يضيفها الأستاذ بقصد تبقى (فراغ) — بس الفارغة بقوائم/عناوين تنشال
+cleanupZW=function(){S.topics.forEach(t=>t.blocks.forEach(b=>{if(b.type!=='text'||!b.text.includes(ZW))return;
+ b.text=b.text.split('\n').filter(l=>{if(!l.includes(ZW))return true;const c=l.replace(/​/g,'').replace(/^\s*(#{1,3}\s*|[-•]\s*|[0-9٠-٩]+[.)\-]\s*|(هـ|[ء-ي]|[a-zA-Z])\)\s*|\[[^\]]+\]\s*)/,'').trim();if(c)return true;return/^\s*​*\s*$/.test(l)}).join('\n')}));save()};
+
 
 /* ================= 🔤 إصلاح الكتابة العربية المخربطة داخل ملفات PDF (خط بجدول حروف تالف — مثل ملفات الورد بخط Times) ================= */
 function tuParseCMap(txt){const m=new Map();const H=h=>{const b=[];for(let i=0;i<h.length;i+=4)b.push(parseInt(h.substr(i,4),16));return String.fromCharCode(...b)};
