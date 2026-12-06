@@ -3614,10 +3614,10 @@ async function smartImport(pdf,lib,N,o,forceOcr,name,fp){
   const P=await pdfPageRead(pdf,lib,i,R);P.deco=P.geo.imgs.filter(b=>decoImg(b)===true);P.geo.imgs=P.geo.imgs.filter(b=>!decoImg(b));
   if(reversed)P.its.forEach(it=>{if(/[؀-ۿ]/.test(it.s))it.s=[...it.s].reverse().join('')});
   const scanned=P.its.length<3&&P.geo.imgs.some(b=>area(b)>794*P.PH*.5);
-  const cx=!scanned&&pageComplex(P);const useOcr=(ocrDoc||scanned)&&!cx;let ocr=null;
-  if(useOcr){const pre=pageLayout(P,false,null,1);const mask=[].concat(P.its.filter(it=>isLat(it.s)).map(it=>({x0:it.x0,x1:it.x1,y0:it.bl-it.h*.85,y1:it.bl+it.h*.25})));
+  const cx=!scanned&&pageComplex(P);let useOcr=((ocrDoc||scanned)&&!cx)||(!ocrDoc&&!scanned&&pageGarbled(P));let ocr=null;
+  if(useOcr)try{const pre=pageLayout(P,false,null,1);const mask=[].concat(P.its.filter(it=>isLat(it.s)).map(it=>({x0:it.x0,x1:it.x1,y0:it.bl-it.h*.85,y1:it.bl+it.h*.25})));
    if(scanned)P.geo.imgs=[];
-   ocr=await ocrPage(P.cv,R,scanned?[]:mask,say,scanned?[]:P.geo.segs,scanned?[]:P.geo.rects.filter(r=>r.fill&&!isLight(r.fill)))}
+   ocr=await ocrPage(P.cv,R,scanned?[]:mask,say,scanned?[]:P.geo.segs,scanned?[]:P.geo.rects.filter(r=>r.fill&&!isLight(r.fill)))}catch(e){console.warn('ocr page',e);useOcr=false;ocr=null;if(!window._ocrWarn){window._ocrWarn=1;setTimeout(()=>toast('⚠️ بعض الصفحات كتابتها مخربطة بالملف وتحتاج إنترنت حتى تنقرا صح — شغّل الإنترنت وارفعها مرة ثانية',7000),500)}}
   const lay=pageLayout(P,useOcr,ocr);
   lay.EL.forEach(e=>{if(e.k!=='img')return;const b=e.b,c=document.createElement('canvas');const sx=Math.max(0,b.x0-3)*R,sy=Math.max(0,b.y0-3)*R,sw=Math.min(P.cv.width-sx,(b.x1-b.x0+6)*R),sh=Math.min(P.cv.height-sy,(b.y1-b.y0+6)*R);
    const k=Math.min(1,(e.whole?2300:1400)/Math.max(sw,sh));c.width=Math.max(1,Math.round(sw*k));c.height=Math.max(1,Math.round(sh*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(P.cv,sx,sy,sw,sh,0,0,c.width,c.height);wmCrop(c,P.cv,sx,sy,sw,sh,P);
@@ -7813,6 +7813,65 @@ function tinyFigs(P,TX,tables,figs){const tiny=tables.filter(t=>!t.syn&&(t.x1-t.
   figs.push(b)})}
 // سطر بالنص (معادلة/ترتيب إلكتروني بالوسط) يبقى بالوسط وما ينلصق بغيره
 function LCEN(l){try{const c=(l.x0+l.x1)/2,w=l.x1-l.x0;return Math.abs(c-397)<34&&w<794*.55&&l.x0>794*.2&&l.x1<794*.8}catch(_){return false}}
+
+/* ================= 🔎 صفحة كتابتها العربية مخربطة (خط تالف بالملف) ← تنقرا من شكلها تلقائياً ================= */
+let AR_BG=null;
+function arBgModel(){if(AR_BG)return AR_BG;const bg=new Map(),un=new Map();try{const E=window.MLIB_EMB||MLIB;const t=Object.values(E.books).map(b=>b.chapters.map(c=>c[1]).join(' ')).join(' ');
+  (arNormBG(t).match(/[ء-ي]{2,}/g)||[]).forEach(w=>{const s='^'+w+'$';for(let i=0;i<s.length-1;i++){const k=s[i]+s[i+1];bg.set(k,(bg.get(k)||0)+1);un.set(s[i],(un.get(s[i])||0)+1)}})}catch(_){}return AR_BG={bg,un}}
+const arNormBG=s=>String(s).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+function arBgScore(text){const M=arBgModel();if(!M.un.size)return{sc:0,n:0};const ws=arNormBG(text).match(/[ء-ي]{2,}/g)||[];let tot=0,n=0;
+ ws.forEach(w=>{const s='^'+w+'$';for(let i=0;i<s.length-1;i++){tot+=Math.log(((M.bg.get(s[i]+s[i+1])||0)+.5)/((M.un.get(s[i])||0)+20));n++}});return{sc:n?tot/n:0,n:ws.length}}
+let AR_LEX=null;const arStem=w=>w.length>4?w.replace(/^(وال|فال|بال|كال|لل|ال|و|ف|ب|ل)/,''):w;
+function arLex(){if(AR_LEX)return AR_LEX;const L=new Set();try{const E=window.MLIB_EMB||MLIB;const t=Object.values(E.books).map(b=>b.chapters.map(c=>c[1]).join(' ')).join(' ');(arNormBG(t).match(/[ء-ي]{2,}/g)||[]).forEach(w=>L.add(arStem(w)));try{AR_SW.forEach(w=>L.add(arStem(arNormBG(w))))}catch(_){}}catch(_){}return AR_LEX=L}
+function arLexHit(text){const L=arLex();if(L.size<500)return{h:1,n:0};const ws=arNormBG(text).match(/[ء-ي]{2,}/g)||[];if(!ws.length)return{h:1,n:0};
+ const f=a=>a.filter(w=>L.has(arStem(w))).length/a.length;return{h:Math.max(f(ws),f(ws.map(w=>[...w].reverse().join('')))),n:ws.length}}
+function pageGarbled(P){try{const A=P.its.map(i=>i.s).join(' ');const ar=(A.match(/[ء-ي]/g)||[]).length;if(ar<60)return false;
+ const odd=(A.match(/[ً-ْٰ�-ऀ-෿□☐]/g)||[]).length;if(odd/ar>.12)return true;
+ const x=arLexHit(A);if(!(x.n>=30&&x.h<.25))return false;const b=arBgScore(A),b2=arBgScore(A.replace(/[\u0621-\u064A]+/g,w=>[...w].reverse().join('')));return Math.max(b.sc,b2.sc)<-2.8}catch(_){return false}}
+
+/* ===== ✍️ رسومات خط اليد: تنشال الكتابة اللي دخلت جوه الرسم + يتقص الرسم على حجمه بالضبط ===== */
+{const _hc=hwCrop;hwCrop=async function(p,F){const out=await _hc.apply(this,arguments);try{const T=((p&&p.blocks)||[]).filter(b=>b.k!=='fig'&&Array.isArray(b.box)&&String(b.t||'').trim());if(!out.length)return out;
+ const im=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=p.src});if(!im)return out;const IW=im.width,IH=im.height;
+ for(let n=0;n<out.length&&n<F.length;n++){const [y0,x0,y1,x1]=F[n];const X=Math.max(0,x0/1000*IW-8),Y=Math.max(0,y0/1000*IH-8),W=Math.min(IW-X,(x1-x0)/1000*IW+16),H=Math.min(IH-Y,(y1-y0)/1000*IH+16);
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(W));c.height=Math.max(1,Math.round(H));const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,X,Y,W,H,0,0,c.width,c.height);
+  const kx=c.width/W,ky=c.height/H;const D=g.getImageData(0,0,c.width,c.height),d=D.data,CW=c.width,CH=c.height;
+  // لون الورقة = أفتح لون شائع بالحواف
+  const br=[];for(let x=0;x<CW;x+=3){[0,CH-1].forEach(y=>{const q=(y*CW+x)*4;br.push([d[q],d[q+1],d[q+2]])})}for(let y=0;y<CH;y+=3){[0,CW-1].forEach(x=>{const q=(y*CW+x)*4;br.push([d[q],d[q+1],d[q+2]])})}
+  br.sort((a,b)=>(b[0]+b[1]+b[2])-(a[0]+a[1]+a[2]));const P=br[Math.floor(br.length*.15)]||[255,255,255];
+  let hit=0;T.forEach(b=>{const [a,bx,cc,dd]=b.box;const rx0=Math.floor((bx/1000*IW-X)*kx),ry0=Math.floor((a/1000*IH-Y)*ky),rx1=Math.ceil((dd/1000*IW-X)*kx),ry1=Math.ceil((cc/1000*IH-Y)*ky);
+   const ix0=Math.max(0,rx0-3),iy0=Math.max(0,ry0-3),ix1=Math.min(CW,rx1+3),iy1=Math.min(CH,ry1+3);if(ix1-ix0<4||iy1-iy0<4)return;
+   // الكتابة لازم تكون أغلبها جوه القص حتى نمسحها (مو رسم كبير دخل بيه جزء كتابة)
+   const ov=(ix1-ix0)*(iy1-iy0)/Math.max(1,(rx1-rx0)*(ry1-ry0));if(ov<.5)return;
+   for(let y=iy0;y<iy1;y++)for(let x=ix0;x<ix1;x++){const q=(y*CW+x)*4;d[q]=P[0];d[q+1]=P[1];d[q+2]=P[2]}hit=1});
+  if(hit)g.putImageData(D,0,0);
+  // قص على الرسم بالضبط
+  const DD=g.getImageData(0,0,CW,CH).data;let mx0=CW,my0=CH,mx1=-1,my1=-1;const pl=(P[0]+P[1]+P[2])/3;
+  for(let y=0;y<CH;y+=2)for(let x=0;x<CW;x+=2){const q=(y*CW+x)*4,r=DD[q],gg=DD[q+1],bb=DD[q+2],l=(r+gg+bb)/3,M=Math.max(r,gg,bb),m=Math.min(r,gg,bb);if(l<pl-55||(M-m)>70&&Math.abs(l-pl)>25){if(x<mx0)mx0=x;if(x>mx1)mx1=x;if(y<my0)my0=y;if(y>my1)my1=y}}
+  if(!hit&&!(mx1>0&&(mx1-mx0)<CW*.9)){c.width=c.height=0;continue}
+  let sx=0,sy=0,sw=CW,sh=CH;if(mx1>mx0&&my1>my0){const pd=Math.round(Math.max(CW,CH)*.02);sx=Math.max(0,mx0-pd);sy=Math.max(0,my0-pd);sw=Math.min(CW,mx1+pd)-sx;sh=Math.min(CH,my1+pd)-sy}
+  if(sw<20||sh<20){c.width=c.height=0;continue}
+  const o=document.createElement('canvas');o.width=sw;o.height=sh;o.getContext('2d').drawImage(c,sx,sy,sw,sh,0,0,sw,sh);
+  out[n]={src:o.toDataURL('image/jpeg',.9),w:sw,h:sh,pw:(sw/kx)/IW};o.width=o.height=0;c.width=c.height=0}}catch(e){console.warn('hw fig clean',e)}return out}}
+
+/* ===== 🎨 الرسم بالذكاء الاصطناعي: الخرائط والصور الملونة تبقى الأصلية (منظفة) — والرسوم اليدوية تنرسم من جديد ===== */
+aiDrawReq=async function(src,info,force){const I=await hwImg(src,1024);const tok=await FB.auth.currentUser.getIdToken();
+ const r=await fetch(R2URL.replace(/\/+$/,'')+'/ai/draw',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({image:I.src.split(',')[1],info:info||null,force:!!force}),signal:AbortSignal.timeout?AbortSignal.timeout(150000):undefined}).catch(e=>{throw new Error(/abort|timeout/i.test(e&&e.name+e.message)?'الرسم طوّل هواية — جرّب مرة ثانية':'تأكد من الإنترنت')});
+ const j=await r.json().catch(()=>({error:'رد غير مفهوم (تأكد إن الـ Worker محدّث)'}));if(r.status===404)throw new Error('خدمة الرسم مو موجودة بالـ Worker — ارفع mlazem-worker.js الجديد');if(!r.ok||!j.ok)throw new Error(j.error||('خطأ '+r.status));
+ if(j.keep){const e=new Error('keep');e.keep=1;e.kind=j.kind;e.info=j.info;throw e}
+ const d=await new Promise(ok=>{const im=new Image();im.onload=()=>ok({w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>ok({w:1024,h:1024});im.src=j.image});
+ return{src:j.image,w:d.w,h:d.h,ann:(j.labels||[]).map(l=>({x:l.x,y:l.y,t:l.t,side:'auto'})),info:j.info}};
+hwAutoRedraw=async function(){if(HWDRAW||!R2URL||!S||!S.hw)return;const pid=S.pid;
+ const Q=[];S.topics.forEach(t=>t.blocks.forEach(b=>{if(b.type==='image'&&b.src&&!b.ai&&!b.aiSkip&&!b.noAi&&!b.aiKeep)Q.push({b,color:t.color})}));if(!Q.length)return;
+ HWDRAW=1;let c=document.getElementById('hwDrC');if(!c){c=document.createElement('div');c.id='hwDrC';document.body.appendChild(c)}
+ let done=0,drawn=0,kept=0,err='';const upd=()=>{c.innerHTML=`<span class="sp"></span> 🎨 جاري رسم الرسومات بالذكاء الاصطناعي ${done}/${Q.length}`};upd();
+ for(const q of Q){if(!S||S.pid!==pid)break;const b=q.b;
+  try{const r=await aiDrawReq(b.orig?b.orig.src:b.src,b.aiInfo||null);b.orig=b.orig||{src:b.src,w:b.w,h:b.h,ann:b.ann||[]};b.src=r.src;b.w=r.w;b.h=r.h;b.ann=r.ann;b.aiInfo=r.info;b.ai=1;b.annStyle=b.annStyle||'box';b.annSize=b.annSize||'m';if((b.width||65)<85)b.width=92;drawn++;
+   save();await renderPages();try{showPage(CURP)}catch(e){}}
+  catch(e){if(e.keep){b.aiKeep=1;b.aiInfo=e.info||b.aiInfo;kept++;save()}else{b.aiSkip=1;err=err||e.message||'خطأ';console.warn('redraw',e)}}done++;upd()}
+ c.remove();HWDRAW=0;
+ if(err&&!drawn)popup('⚠️','ما گدرنا نرسم الرسومات بالذكاء الاصطناعي',esc(err)+'<br><small>الرسومات بقت الأصلية (منظفة). تگدر تعيد المحاولة: اضغط على الرسم ← 🎨 ارسم بالذكاء الاصطناعي</small>');
+ else if(drawn||kept)toast('✅ '+(drawn?'انرسمت '+drawn+' رسمة من جديد':'')+(drawn&&kept?' — ':'')+(kept?kept+' خارطة/صورة بقت الأصلية حتى ما تتغير معلوماتها':''),6000)};
+{const _ar=aiRedraw;aiRedraw=async function(base,color,apply){const _q=aiDrawReq;aiDrawReq=function(src,info){return _q(src,info,true)};try{return await _ar.apply(this,arguments)}finally{aiDrawReq=_q}}}
 
 
 /* ================= 🔤 إصلاح الكتابة العربية المخربطة داخل ملفات PDF (خط بجدول حروف تالف — مثل ملفات الورد بخط Times) ================= */
