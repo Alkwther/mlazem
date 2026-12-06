@@ -5948,7 +5948,7 @@ hwMergeQ=function(md){const L=String(md||'').split('\n'),out=[];
   const w=hwWz(t),sol=!w&&hwSol(t);
   if(w||hwIsQ(t)){l=w||t;let n=0;while(i+1<L.length&&n<30&&!hwIsStop(L[i+1])&&!hwWz(L[i+1])&&!hwSol(L[i+1])){const nx=L[i+1].trim();l+=hwLnJoin(l,nx)+nx;i++;n++}out.push(l);continue}
   if(sol){l='['+sol.lab+'] '+sol.t;let first=!sol.t,n=0;
-   while(i+1<L.length&&n<40){const nx=L[i+1].trim();if(hwHardStop(nx)||hwIsQ(nx)||hwWz(nx)||hwSol(nx))break;const LI=/^\s*([-•●▪◦*]|[0-9٠-٩]+\s*[-.)]|[أابجدهـ]\s*[-)]|من\s+(ال)?(شمال|جنوب|شرق|غرب))/;if(n>0&&!LI.test(nx)&&LI.test(l.split(SBR).pop().replace(/^\s*\[[^\]]*\]\s*/,''))&&l.split(SBR).length>=2)break;if(n>0&&!LI.test(nx)&&ARN(nx)>=12&&ARN(nx)>LTN(nx)*2&&!/^(بما|نعوض|اذن|إذن|لذلك|وعليه|حيث|نستخدم|بالتعويض)/.test(nx)&&!hwProse(l.split(SBR).pop()))break;const lastSeg=l.split(SBR).pop().replace(/^\s*\[[^\]]*\]\s*/,'');l+=(first?'':((LI.test(nx)||(lastSeg.length<=32&&nx.length<=32))?SBR:hwLnJoin(l,nx)))+nx;first=false;i++;n++}
+   while(i+1<L.length&&n<40){if(/^\s*─{3,}\s*$/.test(L[i+1])&&i+2<L.length&&/^\s*([-•●▪◦*]|[0-9٠-٩]+\s*[-.)]|من\s+(ال)?(شمال|جنوب|شرق|غرب))/.test(L[i+2])){i++;continue}const nx=L[i+1].trim();if(hwHardStop(nx)||hwIsQ(nx)||hwWz(nx)||hwSol(nx))break;const LI=/^\s*([-•●▪◦*]|[0-9٠-٩]+\s*[-.)]|[أابجدهـ]\s*[-)]|من\s+(ال)?(شمال|جنوب|شرق|غرب))/;if(n>0&&!LI.test(nx)&&LI.test(l.split(SBR).pop().replace(/^\s*\[[^\]]*\]\s*/,''))&&l.split(SBR).length>=2)break;if(n>0&&!LI.test(nx)&&ARN(nx)>=12&&ARN(nx)>LTN(nx)*2&&!/^(بما|نعوض|اذن|إذن|لذلك|وعليه|حيث|نستخدم|بالتعويض)/.test(nx)&&!hwProse(l.split(SBR).pop()))break;const lastSeg=l.split(SBR).pop().replace(/^\s*\[[^\]]*\]\s*/,'');l+=(first?'':((LI.test(nx)||(lastSeg.length<=32&&nx.length<=32))?SBR:hwLnJoin(l,nx)))+nx;first=false;i++;n++}
    out.push(l);continue}
   // فقرة عادية: إذا السطر انقطع لأن الورقة خلصت، نكمله بنفس السطر
   if(hwProse(t)&&out.length&&hwProse(out[out.length-1])&&!/\[/.test(out[out.length-1].slice(0,1))&&!ENDS.test(out[out.length-1])&&!NEWPART.test(t)&&!hwQA(t)){out[out.length-1]+=' '+t;continue}
@@ -7878,12 +7878,12 @@ hwAutoRedraw=async function(){if(HWDRAW||!R2URL||!S||!S.hw)return;const pid=S.pi
 {const _ar=aiRedraw;aiRedraw=async function(base,color,apply){const _q=aiDrawReq;aiDrawReq=function(src,info){return _q(src,info,true)};try{return await _ar.apply(this,arguments)}finally{aiDrawReq=_q}}}
 
 /* ===== ✍️ مكان الرسم المطبوع (خارطة/صورة) يتحدد من الصورة نفسها: الخطوط الرفيعة (كتابة اليد/سطور الدفتر) تنشال، والكتل الملونة تبقى ===== */
-function hwBlobBox(im,box){try{const IW=im.width,IH=im.height;let [y0,x0,y1,x1]=box;const ex=Math.max(150,Math.round(Math.max(y1-y0,x1-x0)*.7));const ry0=Math.max(0,y0-ex),rx0=Math.max(0,x0-ex),ry1=Math.min(1000,y1+ex),rx1=Math.min(1000,x1+ex);
- const sx=rx0/1000*IW,sy=ry0/1000*IH,sw=(rx1-rx0)/1000*IW,sh=(ry1-ry0)/1000*IH;const k=Math.min(1,520/Math.max(sw,sh));const W=Math.max(8,Math.round(sw*k)),H=Math.max(8,Math.round(sh*k));
+function hwBlobBox(im,box){try{const IW=im.width,IH=im.height;let [y0,x0,y1,x1]=box;const ex=Math.max(350,Math.round(Math.max(y1-y0,x1-x0)*.9));const ry0=Math.max(0,y0-ex),rx0=Math.max(0,x0-ex),ry1=Math.min(1000,y1+ex),rx1=Math.min(1000,x1+ex);
+ const sx=rx0/1000*IW,sy=ry0/1000*IH,sw=(rx1-rx0)/1000*IW,sh=(ry1-ry0)/1000*IH;const k=Math.min(1,700/Math.max(sw,sh));const W=Math.max(8,Math.round(sw*k)),H=Math.max(8,Math.round(sh*k));
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,sx,sy,sw,sh,0,0,W,H);const d=g.getImageData(0,0,W,H).data;c.width=c.height=0;
  const N=W*H,L=new Float32Array(N),Sa=new Float32Array(N);for(let i=0;i<N;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];L[i]=(r+gg+b)/3;const M=Math.max(r,gg,b),m=Math.min(r,gg,b);Sa[i]=M-m}
  const so=Array.from(L).sort((a,b)=>a-b);const paper=so[Math.floor(N*.8)];
- const m=new Uint8Array(N);for(let i=0;i<N;i++)if(L[i]<paper-38||(Sa[i]>55&&L[i]<paper-12))m[i]=1;
+ const m=new Uint8Array(N);for(let i=0;i<N;i++)if(L[i]<paper-30||(Sa[i]>26&&L[i]<paper-8))m[i]=1;
  // تآكل: نشيل الخطوط الرفيعة
  const r=Math.max(2,Math.round(W/170));const er=new Uint8Array(N),tmp=new Uint8Array(N);
  for(let y=0;y<H;y++){let run=0;for(let x=0;x<W;x++){run=m[y*W+x]?run+1:0;tmp[y*W+x]=run}for(let x=W-1,rr=0;x>=0;x--){rr=m[y*W+x]?rr+1:0;tmp[y*W+x]=Math.min(tmp[y*W+x],rr)}}
