@@ -5943,10 +5943,14 @@ const NEWPART=/^\s*(احسب|جد|اوجد|أوجد|فما|ما\s|ماذا|اذ�
 const ENDS=/[.:؟?!؛]\s*$/;
 function hwLnJoin(prev,next){return hwProse(prev.split(SBR).pop().replace(/^\s*\[[^\]]*\]\s*/,''))&&hwProse(next)&&!ENDS.test(prev)&&!NEWPART.test(next)?' ':SBR}
 function hwHardStop(l){const t=String(l).trim();return !t||/^(#|\||\[|---|─)/.test(t)||/^\[\[شكل/.test(t)}
-hwMergeQ=function(md){const L=String(md||'').split('\n'),out=[];
+hwMergeQ=function(md){const L=String(md||'').split('\n').map(l=>l.replace(/^(\s*(?:\*\*)?\s*)[.…·٫]{2,}\s*/,'$1').replace(/\s*[.…·٫]{2,}(\s*(?:\*\*)?\s*)$/,'$1')),out=[];
  for(let i=0;i<L.length;i++){let l=L[i];const t=l.trim();
   const w=hwWz(t),sol=!w&&hwSol(t);
-  if(w||hwIsQ(t)){l=w||t;let n=0;while(i+1<L.length&&n<30&&!hwIsStop(L[i+1])&&!hwWz(L[i+1])&&!hwSol(L[i+1])){const nx=L[i+1].trim();l+=hwLnJoin(l,nx)+nx;i++;n++}out.push(l);continue}
+  if(w||hwIsQ(t)){l=w||t;let n=0;while(i+1<L.length&&n<30&&!hwIsStop(L[i+1])&&!hwWz(L[i+1])&&!hwSol(L[i+1])){const nx=L[i+1].trim();l+=hwLnJoin(l,nx)+nx;i++;n++}out.push(l);
+   // سؤال بعده كلام بدون «ج» = هذا جوابه
+   if(/[؟?]\s*(\*\*)?$/.test(l)){let j=i+1;while(j<L.length&&/^\s*─{3,}\s*$/.test(L[j]))j++;const nx=j<L.length?L[j].trim():'';
+    if(nx&&!hwIsQ(nx)&&!hwWz(nx)&&!hwSol(nx)&&!/^(#|\||\[|!|---)/.test(nx)&&!/^\[\[شكل/.test(nx)&&!/[؟?]\s*$/.test(nx)&&!/^(ال)?(وحدة|فصل|موضوع|درس)\s/.test(nx.replace(/^\*\*/,''))){L[j]='ج: '+nx.replace(/^[-•●]\s*/,'- ');i=j-1}}
+   continue}
   if(sol){l='['+sol.lab+'] '+sol.t;let first=!sol.t,n=0;
    while(i+1<L.length&&n<40){if(/^\s*─{3,}\s*$/.test(L[i+1])&&i+2<L.length&&/^\s*([-•●▪◦*]|[0-9٠-٩]+\s*[-.)]|من\s+(ال)?(شمال|جنوب|شرق|غرب))/.test(L[i+2])){i++;continue}const nx=L[i+1].trim();if(hwHardStop(nx)||hwIsQ(nx)||hwWz(nx)||hwSol(nx))break;const LI=/^\s*([-•●▪◦*]|[0-9٠-٩]+\s*[-.)]|[أابجدهـ]\s*[-)]|من\s+(ال)?(شمال|جنوب|شرق|غرب))/;if(n>0&&!LI.test(nx)&&LI.test(l.split(SBR).pop().replace(/^\s*\[[^\]]*\]\s*/,''))&&l.split(SBR).length>=2)break;if(n>0&&!LI.test(nx)&&ARN(nx)>=12&&ARN(nx)>LTN(nx)*2&&!/^(بما|نعوض|اذن|إذن|لذلك|وعليه|حيث|نستخدم|بالتعويض)/.test(nx)&&!hwProse(l.split(SBR).pop()))break;const lastSeg=l.split(SBR).pop().replace(/^\s*\[[^\]]*\]\s*/,'');l+=(first?'':((LI.test(nx)||(lastSeg.length<=32&&nx.length<=32))?SBR:hwLnJoin(l,nx)))+nx;first=false;i++;n++}
    out.push(l);continue}
@@ -7869,6 +7873,7 @@ hwAutoRedraw=async function(){if(HWDRAW||!R2URL||!S||!S.hw)return;const pid=S.pi
  HWDRAW=1;let c=document.getElementById('hwDrC');if(!c){c=document.createElement('div');c.id='hwDrC';document.body.appendChild(c)}
  let done=0,drawn=0,kept=0,err='';const upd=()=>{c.innerHTML=`<span class="sp"></span> 🎨 جاري رسم الرسومات بالذكاء الاصطناعي ${done}/${Q.length}`};upd();
  for(const q of Q){if(!S||S.pid!==pid)break;const b=q.b;
+  if(await hwColorful(b.orig?b.orig.src:b.src)){b.aiKeep=1;kept++;done++;upd();continue}
   try{const r=await aiDrawReq(b.orig?b.orig.src:b.src,b.aiInfo||null);b.orig=b.orig||{src:b.src,w:b.w,h:b.h,ann:b.ann||[]};b.src=r.src;b.w=r.w;b.h=r.h;b.ann=r.ann;b.aiInfo=r.info;b.ai=1;b.annStyle=b.annStyle||'box';b.annSize=b.annSize||'m';if((b.width||65)<85)b.width=92;drawn++;
    save();await renderPages();try{showPage(CURP)}catch(e){}}
   catch(e){if(e.keep){b.aiKeep=1;b.aiInfo=e.info||b.aiInfo;kept++;save()}else{b.aiSkip=1;err=err||e.message||'خطأ';console.warn('redraw',e)}}done++;upd()}
@@ -7885,7 +7890,7 @@ function hwBlobBox(im,box){try{const IW=im.width,IH=im.height;let [y0,x0,y1,x1]=
  const so=Array.from(L).sort((a,b)=>a-b);const paper=so[Math.floor(N*.8)];
  const m=new Uint8Array(N);for(let i=0;i<N;i++)if(L[i]<paper-30||(Sa[i]>26&&L[i]<paper-8))m[i]=1;
  // تآكل: نشيل الخطوط الرفيعة
- const r=Math.max(2,Math.round(W/170));const er=new Uint8Array(N),tmp=new Uint8Array(N);
+ const r=Math.max(3,Math.round(W/130));const er=new Uint8Array(N),tmp=new Uint8Array(N);
  for(let y=0;y<H;y++){let run=0;for(let x=0;x<W;x++){run=m[y*W+x]?run+1:0;tmp[y*W+x]=run}for(let x=W-1,rr=0;x>=0;x--){rr=m[y*W+x]?rr+1:0;tmp[y*W+x]=Math.min(tmp[y*W+x],rr)}}
  for(let x=0;x<W;x++){let run=0;const col=new Uint16Array(H);for(let y=0;y<H;y++){run=m[y*W+x]?run+1:0;col[y]=run}for(let y=H-1,rr=0;y>=0;y--){rr=m[y*W+x]?rr+1:0;const v=Math.min(col[y],rr);er[y*W+x]=(v>r&&tmp[y*W+x]>r)?1:0}}
  // مكونات متصلة
@@ -7895,7 +7900,9 @@ function hwBlobBox(im,box){try{const IW=im.width,IH=im.height;let [y0,x0,y1,x1]=
    for(const nb of [q-1,q+1,q-W,q+W]){if(nb<0||nb>=N)continue;if((nb===q-1&&qx===0)||(nb===q+1&&qx===W-1))continue;if(er[nb]&&lab[nb]<0){lab[nb]=id;st.push(nb)}}}
   comps.push({a,bx0,by0,bx1,by1})}
  const fx0=(x0-rx0)/(rx1-rx0)*W,fx1=(x1-rx0)/(rx1-rx0)*W,fy0=(y0-ry0)/(ry1-ry0)*H,fy1=(y1-ry0)/(ry1-ry0)*H;
- const big=comps.filter(c=>c.a>=N*.012&&c.bx1>fx0&&c.bx0<fx1&&c.by1>fy0&&c.by0<fy1);if(!big.length)return null;
+ const dense=c=>c.a>=N*.008&&c.a/((c.bx1-c.bx0+1)*(c.by1-c.by0+1))>=.3;let big=comps.filter(c=>dense(c)&&c.bx1>fx0&&c.bx0<fx1&&c.by1>fy0&&c.by0<fy1);
+ if(!big.length){const cx=(fx0+fx1)/2,cy=(fy0+fy1)/2;const cand=comps.filter(c=>dense(c)&&c.a>=N*.01&&Math.max(0,c.bx0-fx1,fx0-c.bx1)<=W*.1&&Math.max(0,c.by0-fy1,fy0-c.by1)<=H*.1).sort((p,q)=>Math.hypot((p.bx0+p.bx1)/2-cx,(p.by0+p.by1)/2-cy)-Math.hypot((q.bx0+q.bx1)/2-cx,(q.by0+q.by1)/2-cy));if(cand.length)big=[cand[0]]}
+ if(!big.length)return null;
  let ux0=Math.min(...big.map(c=>c.bx0)),uy0=Math.min(...big.map(c=>c.by0)),ux1=Math.max(...big.map(c=>c.bx1)),uy1=Math.max(...big.map(c=>c.by1));
  // قطع قريبة (جزء من نفس الرسم)
  let ch=true;while(ch){ch=false;comps.forEach(c=>{if(c.a<N*.002)return;const ins=c.bx0>=ux0&&c.bx1<=ux1&&c.by0>=uy0&&c.by1<=uy1;if(ins)return;const gx=Math.max(0,c.bx0-ux1,ux0-c.bx1),gy=Math.max(0,c.by0-uy1,uy0-c.by1);if(gx<=r*3&&gy<=r*3&&c.a>=N*.004){ux0=Math.min(ux0,c.bx0);uy0=Math.min(uy0,c.by0);ux1=Math.max(ux1,c.bx1);uy1=Math.max(uy1,c.by1);ch=true}})}
@@ -7908,6 +7915,33 @@ function hwBlobBox(im,box){try{const IW=im.width,IH=im.height;let [y0,x0,y1,x1]=
 /* ===== ✍️ ملزمة خط اليد: الصفحات تتسلسل بدون فراغ — صفحة جديدة بس عند بداية فصل/وحدة ===== */
 function hwChapStart(p){try{const L=String(p&&p.md||'').split('\n').map(l=>l.replace(/[*#⟦⟧​]/g,'').trim()).filter(l=>l&&!/^─{3,}$/.test(l)&&!/^\[\[شكل/.test(l));const f=(L[0]||'')+' '+(L[1]||'');
  return /(^|\s)(ال)?(وحدة|فصل|باب)\s*(ال)?(أول|اول|ثاني|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|عاشر|[0-9٠-٩]+)/.test(f)||/(^|\s)(unit|chapter)\s*[0-9a-z]/i.test(f)}catch(_){return false}}
+{const _bb=hwBlobBox;hwBlobBox=function(im,box){let b=null,cur=box;for(let k=0;k<3;k++){const nb=_bb(im,cur);if(!nb)return b;if(b&&nb.every((v,i)=>Math.abs(v-b[i])<6))return nb;b=nb;cur=nb}return b}}
+
+/* ===== ✍️ الصور المطبوعة بصفحة خط اليد (خرائط/صور) تنكشف من الصفحة كلها، وكل «شكل» ياخذ الصورة الأقرب له ===== */
+const HWPICS=new Map();
+function hwPics(im){const key=im.src.length+':'+im.src.slice(-64);if(HWPICS.has(key))return HWPICS.get(key);let out=[];
+ try{const IW=im.width,IH=im.height,k=Math.min(1,640/IW),W=Math.round(IW*k),H=Math.round(IH*k);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,W,H);const d=g.getImageData(0,0,W,H).data;c.width=c.height=0;
+  const N=W*H,L=new Float32Array(N),Sa=new Float32Array(N);for(let i=0;i<N;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];L[i]=(r+gg+b)/3;Sa[i]=Math.max(r,gg,b)-Math.min(r,gg,b)}
+  const paper=Array.from(L).sort((a,b)=>a-b)[Math.floor(N*.7)];const m=new Uint8Array(N);for(let i=0;i<N;i++)if(L[i]<paper-30||(Sa[i]>26&&L[i]<paper-8))m[i]=1;
+  const r=Math.max(2,Math.round(W/160));const h1=new Uint16Array(N),er=new Uint8Array(N);
+  for(let y=0;y<H;y++){let run=0;for(let x=0;x<W;x++){run=m[y*W+x]?run+1:0;h1[y*W+x]=run}let rr=0;for(let x=W-1;x>=0;x--){rr=m[y*W+x]?rr+1:0;h1[y*W+x]=Math.min(h1[y*W+x],rr)}}
+  for(let x=0;x<W;x++){const col=new Uint16Array(H);let run=0;for(let y=0;y<H;y++){run=m[y*W+x]?run+1:0;col[y]=run}let rr=0;for(let y=H-1;y>=0;y--){rr=m[y*W+x]?rr+1:0;er[y*W+x]=(Math.min(col[y],rr)>r&&h1[y*W+x]>r)?1:0}}
+  const lab=new Int32Array(N).fill(-1),C=[];const st=[];
+  for(let i=0;i<N;i++){if(!er[i]||lab[i]>=0)continue;const id=C.length;let a=0,x0=W,y0=H,x1=0,y1=0;st.push(i);lab[i]=id;while(st.length){const q=st.pop();a++;const qx=q%W,qy=(q/W)|0;if(qx<x0)x0=qx;if(qx>x1)x1=qx;if(qy<y0)y0=qy;if(qy>y1)y1=qy;
+    if(qx>0&&er[q-1]&&lab[q-1]<0){lab[q-1]=id;st.push(q-1)}if(qx<W-1&&er[q+1]&&lab[q+1]<0){lab[q+1]=id;st.push(q+1)}if(qy>0&&er[q-W]&&lab[q-W]<0){lab[q-W]=id;st.push(q-W)}if(qy<H-1&&er[q+W]&&lab[q+W]<0){lab[q+W]=id;st.push(q+W)}}
+   C.push({a,x0,y0,x1,y1})}
+  let R=C.filter(c=>c.a>=N*.0008&&c.a/((c.x1-c.x0+1)*(c.y1-c.y0+1))>=.2).map(c=>({...c}));
+  const gp=W*.035;let ch=true;while(ch){ch=false;for(let i=0;i<R.length&&!ch;i++)for(let j=i+1;j<R.length;j++){const A=R[i],B=R[j];if(Math.max(0,B.x0-A.x1,A.x0-B.x1)<=gp&&Math.max(0,B.y0-A.y1,A.y0-B.y1)<=gp){A.x0=Math.min(A.x0,B.x0);A.y0=Math.min(A.y0,B.y0);A.x1=Math.max(A.x1,B.x1);A.y1=Math.max(A.y1,B.y1);A.a+=B.a;R.splice(j,1);ch=true;break}}}
+  out=R.filter(c=>(c.x1-c.x0)*(c.y1-c.y0)>=N*.012).map(c=>[Math.max(0,(c.y0-r-2)/H*1000),Math.max(0,(c.x0-r-2)/W*1000),Math.min(1000,(c.y1+r+2)/H*1000),Math.min(1000,(c.x1+r+2)/W*1000)])}catch(e){console.warn('pics',e)}
+ HWPICS.set(key,out);if(HWPICS.size>40)HWPICS.delete(HWPICS.keys().next().value);return out}
+function hwPickPic(P,b){if(!P.length)return null;const ia=(p)=>Math.max(0,Math.min(p[2],b[2])-Math.max(p[0],b[0]))*Math.max(0,Math.min(p[3],b[3])-Math.max(p[1],b[1]));
+ let best=null,bv=0;P.forEach(p=>{const v=ia(p);if(v>bv){bv=v;best=p}});if(best)return best;
+ let nd=1e9;P.forEach(p=>{const dx=Math.max(0,p[1]-b[3],b[1]-p[3]),dy=Math.max(0,p[0]-b[2],b[0]-p[2]),dd=Math.hypot(dx,dy);if(dd<nd){nd=dd;best=p}});return nd<=40?best:null}
+hwBlobBox=function(im,box){const P=hwPics(im);return hwPickPic(P,box)};
+
+// خارطة/صورة ملونة؟ (ما تنرسم تلقائياً — تبقى الأصلية)
+function hwColorful(src){return new Promise(ok=>{const im=new Image();im.onload=()=>{try{const k=Math.min(1,200/Math.max(im.width,im.height)),W=Math.max(1,Math.round(im.width*k)),H=Math.max(1,Math.round(im.height*k));const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,W,H);const d=g.getImageData(0,0,W,H).data;let col=0,fill=0;const N=W*H;
+ for(let i=0;i<N;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],M=Math.max(r,gg,b),m=Math.min(r,gg,b),L=(r+gg+b)/3;if(M-m>40&&L<235)col++;if(L<200)fill++}ok(col/N>.06||fill/N>.35)}catch(e){ok(false)}};im.onerror=()=>ok(false);im.src=src})}
 
 
 /* ================= 🔤 إصلاح الكتابة العربية المخربطة داخل ملفات PDF (خط بجدول حروف تالف — مثل ملفات الورد بخط Times) ================= */
