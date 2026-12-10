@@ -8123,6 +8123,269 @@ function pickDocx(){const i=document.createElement('input');i.type='file';i.acce
  d.onclick=()=>{$('#obM').classList.add('hidden');pickDocx()};const first=B.querySelector('.pimp');first?B.insertBefore(d,first):B.appendChild(d)}}
 setTimeout(()=>document.querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='📥 رفع PDF')b.textContent='📥 رفع PDF / Word'}),1500);
 
+/* ================= ✨ مصمم ذكي + رسوم احترافية بالوصف (مجاني: Gemini + Cloudflare) ================= */
+(function(){const st=document.createElement('style');st.textContent=`
+.tban.aid{background:linear-gradient(135deg,#7c3aed,#db2777 55%,#f59e0b)}
+.adex{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.adex button{border:1.5px solid #c4b5fd;background:#f5f3ff;color:#5b21b6;border-radius:999px;padding:5px 10px;font:600 12.5px Cairo,sans-serif;cursor:pointer}
+.adopt{display:flex;align-items:center;gap:8px;padding:10px 12px;border:2px solid #e5e7eb;border-radius:14px;margin-top:8px;font-weight:700;cursor:pointer;background:#fff}.adopt:has(input:checked){border-color:#7c3aed;background:#faf5ff}
+.adopt input{width:20px;height:20px;accent-color:#7c3aed}.adopt small{display:block;font-weight:500;color:#6b7280}
+#adBar{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9999;background:#1e1b4b;color:#fff;border-radius:18px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);font:700 14px Cairo,sans-serif;max-width:94vw}
+#adBar button{border:0;border-radius:12px;padding:8px 12px;font:700 13.5px Cairo,sans-serif;cursor:pointer}#adBar .u{background:#fde68a;color:#78350f}#adBar .k{background:#22c55e;color:#fff}
+.cvai{width:100%;margin:4px 0 10px;padding:12px;border:0;border-radius:14px;color:#fff;font:800 15px Cairo,sans-serif;background:linear-gradient(135deg,#7c3aed,#db2777);cursor:pointer}`;document.head.appendChild(st)})();
+
+function aidOK(){try{return !!(R2URL&&FB&&FB.auth&&FB.auth.currentUser)}catch(e){return false}}
+async function aiPost(path,body,ms=170000){const tok=await FB.auth.currentUser.getIdToken();
+ const r=await fetch(R2URL.replace(/\/+$/,'')+path,{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout?AbortSignal.timeout(ms):undefined})
+  .catch(e=>{throw new Error(/abort|timeout/i.test(e&&(e.name+' '+e.message))?'طوّل هواية — جرّب مرة ثانية':'تأكد من الإنترنت')});
+ const j=await r.json().catch(()=>({error:'رد غير مفهوم ('+r.status+')'}));
+ if(r.status===404)throw new Error('حدّث ملف الـ Worker على Cloudflare');
+ if(!r.ok||!j.ok)throw new Error(j.error||('خطأ '+r.status));return j}
+// قص الصورة على النسبة المطلوبة (من الوسط)
+function aiCrop(src,rw,rh){return new Promise(res=>{const im=new Image();im.onload=()=>{const W=im.naturalWidth,H=im.naturalHeight,r=rw/rh;let w=W,h=H;
+  if(W/H>r)w=Math.round(H*r);else h=Math.round(W/r);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,(W-w)/2,(H-h)/2,w,h,0,0,w,h);
+  res({src:c.toDataURL('image/jpeg',.93),w,h})};im.onerror=()=>res({src,w:1024,h:1024});im.src=src})}
+function aiKind(T){T=T||{};return T.kind==='kidColor'?'kidColor':(T.kind==='coverBg'||T.kind==='backBg')?T.kind:T.kind==='cover'?'cover':''}
+
+/* ---- توليد الرسوم بالوصف: الذكاء يكتب الوصف الاحترافي و Cloudflare يرسم ---- */
+{const _old=generate;
+ generate=async function(){
+  if(!aidOK())return _old.apply(this,arguments);
+  const desc=$('#pDesc').value.trim();if(!desc){toast('اكتب وصف الرسم أولاً');return}
+  const my=++genId,T=pTarget||{},kind=aiKind(T);pSel=null;$('#pOk').disabled=true;$('#pGen').disabled=true;
+  const [rw,rh]=(kind==='coverBg'||kind==='backBg')?[210,297]:RAT[$('#pRatio').value]||[1,1];
+  const grid=$('#pGrid');grid.innerHTML='';
+  const cells=[0,1,2,3].map(()=>{const c=document.createElement('div');c.className='cell';c.style.aspectRatio=rw+'/'+rh;c.innerHTML='<div class="spin"></div><span class="lbl">يصمم...</span>';grid.appendChild(c);return c});
+  $('#pEn').textContent='✨ الذكاء الاصطناعي يصمم 4 رسوم مختلفة... (تقريباً نص دقيقة)';
+  let j;
+  try{j=await aiPost('/ai/gen',{desc,style:$('#pStyle').value,kind,n:4})}
+  catch(e){if(my!==genId)return;$('#pGen').disabled=false;toast('⚠️ '+e.message+' — نجرب المولّد الاحتياطي');return _old.apply(this,arguments)}
+  if(my!==genId)return;
+  $('#pEn').textContent='✅ اختار الرسم اللي يعجبك'+(j.en?' — '+j.en:'');
+  for(let i=0;i<4;i++){const c=cells[i],src=j.images[i];
+   if(!src){c.remove();continue}
+   const im0=await aiCrop(src,rw,rh);if(my!==genId)return;
+   const im=new Image();im.src=im0.src;c.innerHTML='';c.appendChild(im);
+   c.onclick=()=>{grid.querySelectorAll('.cell').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');pSel={img:im,url:im0.src,w:im0.w,h:im0.h};$('#pOk').disabled=false}}
+  $('#pGen').disabled=false;$('#pGen').textContent='🔄 صمّم 4 غيرها';
+ }}
+{const _op=openPicker;openPicker=function(t){const r=_op.apply(this,arguments);const k=aiKind(t);
+  const or=document.querySelector('#picker .or');if(or)or.textContent='أو ✨ صمّم رسم احترافي بالذكاء الاصطناعي (مجاني)';
+  const st=$('#pStyle');if(st){if(k==='kidColor')st.value='line';else if(k==='coverBg'||k==='backBg')st.value=S.kids?'cartoon':'edu'}
+  const ra=$('#pRatio');if(ra)ra.disabled=(k==='coverBg'||k==='backBg');
+  return r}}
+
+/* ---- ✨ صمّم لي: المصمم يكتب، البرنامج يصمم ---- */
+const AD_EX={b:['ملزمة أحياء السادس الإعدادي، الفصل الأول، غلاف أخضر فخم','ملزمة فيزياء الخامس العلمي، غلاف أزرق عصري مع رسم ذرة','ملزمة إنكليزي الثالث المتوسط، 3 دروس مع أسئلة','ملزمة رياضيات السادس الابتدائي، غلاف ملوّن جذاب'],
+ k:['كراسة تلوين حيوانات المزرعة لـ KG1','كراسة تلوين فواكه وخضروات للتمهيدي','كراسة تلوين وسائل النقل KG2','كراسة تلوين حيوانات البحر']};
+function aiDesign(){const K=!!S.kids,ex=AD_EX[K?'k':'b'];
+ $('#obBody').innerHTML=`<div class="sheet-h"><b>✨ صمّم لي بالذكاء الاصطناعي</b><button class="btn sm" onclick="$('#obM').classList.add('hidden')">✕</button></div>
+ <div class="muted">اكتب شنو تريد بكلامك، والبرنامج يصمم ${K?'الكراسة':'الملزمة'} بشكل احترافي — مجاني</div>
+ <textarea class="in" id="adDesc" rows="4" style="margin-top:8px" placeholder="${K?'مثال: كراسة تلوين حيوانات المزرعة لـ KG1، ألوان مرحة':'مثال: ملزمة كيمياء السادس الإعدادي، الفصل الأول، غلاف بنفسجي فخم، 3 دروس مع أسئلة'}"></textarea>
+ <div class="adex">${ex.map(e=>`<button data-e="${esc(e)}">${esc(e)}</button>`).join('')}</div>
+ <label class="adopt"><input type="checkbox" id="adCv" checked><span>🎨 الغلاف<small>العنوان، الألوان، القالب، ورسمة الغلاف</small></span></label>
+ ${K?`<label class="adopt"><input type="checkbox" id="adPg" checked><span>🖍️ صفحات تلوين مرسومة<small>كل رسمة صفحة — العدد: <select id="adN" class="in" style="display:inline-block;width:auto;padding:2px 8px;margin:0 4px"><option>2</option><option selected>4</option><option>6</option><option>8</option></select></small></span></label>`
+  :`<label class="adopt"><input type="checkbox" id="adCt"><span>📘 محتوى الدروس<small>شرح + تعريفات + نقاط مهمة + أسئلة وأجوبة (تقدر تعدّله)</small></span></label>`}
+ <button class="btn primary" id="adGo" style="width:100%;padding:13px;margin-top:12px;font-size:16px">✨ صمّم</button>
+ <div class="muted" style="margin-top:6px">كلشي يطلع قابل للتعديل، وإذا ما عجبك تتراجع بضغطة.</div>`;
+ $('#obBody .adex').onclick=e=>{const b=e.target.closest('button');if(b)$('#adDesc').value=b.dataset.e};
+ $('#adGo').onclick=()=>{const desc=$('#adDesc').value.trim();if(!desc){toast('اكتب شنو تريد');return}
+  const o={desc,cover:$('#adCv').checked,content:!K&&$('#adCt')&&$('#adCt').checked,pages:K&&$('#adPg')&&$('#adPg').checked?+$('#adN').value:0};
+  if(!o.cover&&!o.content&&!o.pages){toast('اختار شي واحد على الأقل');return}
+  $('#obM').classList.add('hidden');aiDesignRun(o)};
+ $('#obM').classList.remove('hidden');setTimeout(()=>{const t=$('#adDesc');if(t)t.focus()},250)}
+
+async function aiDesignRun(o){
+ if(!aidOK()){if(!R2URL){popup('☁️','غير متوفر','الخدمة تحتاج ربط الـ Worker من لوحة المدير');return}popup('🔐','سجّل الدخول','لازم تسجّل دخول حتى تستخدم التصميم بالذكاء الاصطناعي');return}
+ const K=!!S.kids,tpls=(K?CTPL_K.concat(CTPL):CTPL),ids=tpls.map(t=>t[0]),warn=[];
+ if(typeof snapNow==='function'){clearTimeout(undoT);snapNow()}const before=typeof snapJ==='function'?snapJ():JSON.stringify(S);
+ let ov=overlay('✨ الذكاء الاصطناعي يصمم '+(K?'الكراسة':'الملزمة')+'...');const msg=t=>{if(ov&&ov.lastElementChild)ov.lastElementChild.textContent=t};
+ try{
+  const j=await aiPost('/ai/design',{desc:o.desc,cover:o.cover,content:o.content,pages:o.pages,kids:K,lang:(typeof isEN==='function'&&isEN())?'en':'ar',tpls,ctx:[S.title,S.subject,S.grade].filter(Boolean).join(' / ')});
+  const d=j.d||{};
+  if(o.cover){
+   if(d.title)S.title=d.title;if(d.subject)S.subject=d.subject;if(d.grade)S.grade=d.grade;if(d.extra)S.extra=d.extra;
+   if(d.color)S.coverColor=d.color;if(ids.includes(d.tpl))S.coverTpl=d.tpl;
+   if(d.img){msg('🎨 يرسم الغلاف...');
+    try{const g=await aiPost('/ai/gen',{prompts:[d.img],kind:d.bg?'coverBg':'cover',style:K?'cartoon':'edu',n:1});
+     const im=d.bg?await aiCrop(g.images[0],210,297):await aiCrop(g.images[0],1,1);
+     if(d.bg){S.coverBg=im;S.coverText=true}else{S.coverImg=im;S.coverBg=null}}
+    catch(e){warn.push('رسمة الغلاف: '+e.message)}}
+  }
+  let firstNew=-1;
+  if(o.content&&(d.topics||[]).length){
+   const t0=S.topics[0],emptyOne=S.topics.length===1&&!(t0.title||'').trim()&&t0.blocks.every(b=>b.type==='text'&&!String(b.text||'').replace(/[​-‏⁠-⁤\s]/g,''));
+   if(emptyOne)S.topics=[];
+   const used=S.topics.map(t=>t.color);firstNew=S.topics.length;
+   d.topics.forEach(t=>{const c=PALETTE.find(p=>!used.includes(p))||PALETTE[S.topics.length%PALETTE.length];used.push(c);
+    const tp={id:uid(),title:t.title||'درس',color:c,blocks:[{id:uid(),type:'text',text:String(t.text).replace(/\\n/g,'\n').replace(/\r/g,'')}]};if(t.unit)tp.unit=t.unit;S.topics.push(tp)})}
+  save();bindInfo();if(typeof renderTopics==='function')renderTopics();
+  if(!document.body.classList.contains('fs')&&typeof showTab==='function')showTab('vPreview');
+  await renderPages();showPage(0);
+  if(o.pages&&(d.pages||[]).length){const blocks=[],P=d.pages;let done=0;
+   msg(`🖍️ يرسم صفحات التلوين 0 من ${P.length}...`);
+   const one=async p=>{try{const g=await aiPost('/ai/gen',{prompts:[p.img],kind:'kidColor',style:'line',n:1});const sq=await aiCrop(g.images[0],1,1);const la=await kLineArt(sq.src).catch(()=>sq);
+     blocks.push({i:P.indexOf(p),b:{kind:'color',src:la.src,word:p.word||'',lang:'ar'}})}catch(e){warn.push((p.word||'صفحة')+': '+e.message)}
+    msg(`🖍️ يرسم صفحات التلوين ${++done} من ${P.length}...`)};
+   for(let i=0;i<P.length;i+=2)await Promise.all(P.slice(i,i+2).map(one));
+   blocks.sort((a,b)=>a.i-b.i);
+   if(blocks.length){const L=pagesList();let k=L.length-1;while(k>0&&!L[k].querySelector('[data-ed]'))k--;showPage(k);await kAdd(blocks.map(x=>x.b))}}
+  ov.remove();ov=null;
+  if(firstNew>=0){const L=pagesList();const k=L.findIndex(p=>p.querySelector(`[data-t="${firstNew}"]`));showPage(k>0?k:0)}
+  aiUndoBar(before,warn);
+ }catch(e){if(ov)ov.remove();popup('⚠️','ما گدر يصمم',esc(e.message||String(e)))}}
+function aiUndoBar(before,warn){let b=$('#adBar');if(b)b.remove();b=document.createElement('div');b.id='adBar';
+ b.innerHTML=`<span>✨ تم التصميم${warn.length?' (بعض الرسوم ما طلعت)':''}</span><button class="u">↩️ تراجع</button><button class="k">👍 تمام</button>`;document.body.appendChild(b);
+ const close=()=>{b.remove();clearTimeout(tm)},tm=setTimeout(close,25000);
+ b.querySelector('.k').onclick=close;b.querySelector('.u').onclick=async()=>{close();if(typeof applySnap==='function'){await applySnap(before);if(typeof snapNow==='function')snapNow()}else{S=JSON.parse(before);save();bindInfo();await renderPages()}showPage(0);toast('↩️ رجعنا مثل قبل')};
+ if(warn.length)toast('⚠️ '+warn[0])}
+
+/* أزرار الدخول: بلوحة الأدوات + داخل شاشة الغلاف */
+(function(){const p=document.querySelector('.tpanel');if(p&&!p.querySelector('.tban.aid')){const b=document.createElement('button');b.className='tban aid';b.onclick=()=>aiDesign();
+  b.innerHTML='<svg viewBox="0 0 120 90" class="tbi"><rect x="16" y="14" width="56" height="70" rx="7" fill="#fff"/><rect x="24" y="24" width="40" height="8" rx="4" fill="#c4b5fd"/><rect x="24" y="38" width="30" height="5" rx="2.5" fill="#e9d5ff"/><rect x="24" y="48" width="36" height="5" rx="2.5" fill="#e9d5ff"/><path d="M84 18l6-12 6 12 12 6-12 6-6 12-6-12-12-6z" fill="#fde047"/><path d="M76 52l3-6 3 6 6 3-6 3-3 6-3-6-6-3z" fill="#fff"/></svg><span><b>صمّم لي</b><small>اكتب وهو يصمم ✨</small></span><em>›</em>';
+  p.insertBefore(b,p.firstChild)}})();
+{const _oc=openCoverSheet;openCoverSheet=function(kind){const r=_oc.apply(this,arguments);if(kind!=='back'){const h=$('#obBody .sheet-h');if(h&&!$('#obBody .cvai')){const b=document.createElement('button');b.className='cvai';b.textContent='✨ صمّم الغلاف بالذكاء الاصطناعي';b.onclick=()=>{$('#obM').classList.add('hidden');aiDesign();setTimeout(()=>{const c=$('#adCt');if(c)c.checked=false;const g=$('#adPg');if(g)g.checked=false;const t=$('#adDesc');if(t&&!t.value)t.value=[S.title,S.subject,S.grade].filter(Boolean).join('، ')},30)};h.after(b)}}return r}}
+
+/* ================= 📚 الملازم الجاهزة PDF — تصفّح فقط + حفظ مشفّر بجهاز الأستاذ ================= */
+(function(){const st=document.createElement('style');st.textContent=`
+#rpScr,#rpV{position:fixed;inset:0;z-index:9000;direction:rtl;font-family:Cairo,sans-serif;display:flex;flex-direction:column}
+#rpScr{background:#f4f2fb}
+.rph{background:linear-gradient(135deg,#4c1d95,#7c3aed 60%,#db2777);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 12px;box-shadow:0 4px 14px rgba(76,29,149,.3)}
+.rph .r1{display:flex;align-items:center;gap:8px}.rph b{flex:1;font-size:18px}
+.rph button{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:12px;padding:7px 11px;font:700 14px Cairo,sans-serif;cursor:pointer}
+.rph input{width:100%;margin-top:10px;border:0;border-radius:12px;padding:10px 12px;font:600 15px Cairo,sans-serif;box-sizing:border-box}
+.rpch{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 4px;scrollbar-width:none}.rpch::-webkit-scrollbar{display:none}
+.rpch button{flex:0 0 auto;border:2px solid #ddd6fe;background:#fff;color:#5b21b6;border-radius:999px;padding:6px 12px;font:700 13px Cairo,sans-serif;cursor:pointer}.rpch button.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.rpbd{flex:1;overflow-y:auto;padding:6px 12px 24px;-webkit-overflow-scrolling:touch}
+.rpgh{margin:14px 2px 8px;font-weight:900;color:#4c1d95;font-size:16px;display:flex;align-items:center;gap:6px}.rpgh small{color:#7c7c9a;font-weight:600}
+.rpgr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rpc{border:0;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.08);text-align:right;padding:0;cursor:pointer;font-family:Cairo,sans-serif;display:flex;flex-direction:column}
+.rpc .tp{height:86px;background:linear-gradient(135deg,var(--c),var(--d));position:relative;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px}
+.rpc .tp em{position:absolute;top:6px;left:6px;font-style:normal;font-size:11px;background:rgba(255,255,255,.9);color:#166534;border-radius:8px;padding:1px 6px;font-weight:800}
+.rpc b{display:block;padding:8px 10px 0;font-size:14px;line-height:1.5;color:#1e1b4b}.rpc small{display:block;padding:2px 10px 10px;color:#6b7280;font-size:12px}
+.rpe{text-align:center;color:#6b7280;padding:50px 20px;line-height:2}
+#rpV{background:#3f3f46}
+#rpV .rph{display:flex;align-items:center;gap:8px}#rpV .rph b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rpV .pgn{font-size:13px;background:rgba(0,0,0,.25);border-radius:10px;padding:4px 8px;white-space:nowrap}
+.rpsc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rpin{margin:0 auto;padding:10px 8px 30px;box-sizing:border-box}
+.rpp{background:#fff;margin:0 auto 10px;box-shadow:0 4px 14px rgba(0,0,0,.35);position:relative}
+.rpp canvas{width:100%;height:100%;display:block;pointer-events:none}.rpp i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#a1a1aa;font-style:normal;font-size:13px}
+.rpft{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#18181b}
+.rpft button{flex:1;border:0;border-radius:14px;padding:12px 8px;font:800 14.5px Cairo,sans-serif;cursor:pointer}
+.rpft .buy{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;flex:2}.rpft .sh{background:#3f3f46;color:#fff}
+.rpld{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:12px;font-weight:700}
+.rpld .bar{width:70%;height:10px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden}.rpld .bar div{height:100%;width:0;background:#a78bfa;transition:width .2s}`;document.head.appendChild(st)})();
+
+const RP_WA='9647809677257';
+const RP_GR=['التمهيدي','الروضة','الأول الابتدائي','الثاني الابتدائي','الثالث الابتدائي','الرابع الابتدائي','الخامس الابتدائي','السادس الابتدائي','الأول المتوسط','الثاني المتوسط','الثالث المتوسط','الرابع الإعدادي','الرابع العلمي','الرابع الأدبي','الخامس الإعدادي','الخامس العلمي','الخامس الأدبي','السادس الإعدادي','السادس العلمي','السادس الأدبي'];
+const rpN=g=>String(g||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
+function rpRank(g){const n=rpN(g),i=RP_GR.findIndex(x=>rpN(x)===n);if(i>=0)return i;
+ const o=['الاول','الثاني','الثالث','الرابع','الخامس','السادس'].findIndex(w=>n.includes(w));const st=/ابتدا/.test(n)?0:/متوسط/.test(n)?6:/اعدادي|علمي|ادبي/.test(n)?9:/روضه|تمهيدي|kg/i.test(n)?-3:50;return st===50?100:st+o+2}
+const RP_SUBC=[['احياء','#15803d','#22c55e','🧬'],['كيمياء','#6d28d9','#a855f7','⚗️'],['فيزياء','#1d4ed8','#38bdf8','⚛️'],['رياضيات','#1e3a8a','#6366f1','📐'],['عربي','#92400e','#f59e0b','📖'],['انكليزي','#be123c','#fb7185','🔤'],['انجليزي','#be123c','#fb7185','🔤'],['اسلامي','#065f46','#10b981','🕌'],['اجتماعيات','#9a3412','#fb923c','🌍'],['علوم','#0f766e','#2dd4bf','🔬'],['حاسوب','#334155','#64748b','💻']];
+function rpSubC(s){const n=rpN(s);const m=RP_SUBC.find(x=>n.includes(x[0]));return m?m.slice(1):['#4c1d95','#8b5cf6','📘']}
+let RPL=[],RP_G='',RP_Q='';
+
+/* ---- ذاكرة الجهاز (مشفّرة) ---- */
+const RPDB={db:null,async open(){if(this.db)return this.db;this.db=await new Promise(res=>{try{const r=indexedDB.open('mlz-rp',1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});return this.db},
+ async get(k){const d=await this.open();if(!d)return null;return new Promise(res=>{try{const q=d.transaction('b').objectStore('b').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}})},
+ async set(k,v){const d=await this.open();if(!d)return;return new Promise(res=>{try{const t=d.transaction('b','readwrite');t.objectStore('b').put(v,k);t.oncomplete=()=>res();t.onerror=()=>res()}catch(e){res()}})},
+ async keys(){const d=await this.open();if(!d)return[];return new Promise(res=>{try{const q=d.transaction('b').objectStore('b').getAllKeys();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}catch(e){res([])}})}};
+async function rpKey(id){const uid=(FB&&FB.auth&&FB.auth.currentUser&&FB.auth.currentUser.uid)||'x';
+ const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mlz-rp|'+id+'|'+uid+'|kwth'));return crypto.subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt'])}
+async function rpSave(d,buf){try{const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await rpKey(d.id),buf);await RPDB.set(d.id,{v:d.v||0,iv,c});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}catch(e){}}
+async function rpLoadLocal(d){try{const o=await RPDB.get(d.id);if(!o||(o.v||0)!==(d.v||0))return null;return await crypto.subtle.decrypt({name:'AES-GCM',iv:o.iv},await rpKey(d.id),o.c)}catch(e){return null}}
+async function rpUnzip(buf,gz){if(!gz)return buf;return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
+async function rpFetch(d,onp){const tok=await FB.auth.currentUser.getIdToken();
+ const r=await fetch(R2URL.replace(/\/+$/,'')+'/obj/'+d.key,{headers:{Authorization:'Bearer '+tok}}).catch(()=>{throw new Error('تأكد من الإنترنت')});
+ if(!r.ok)throw new Error(r.status===404?'الملزمة انحذفت':'خطأ '+r.status);
+ const tot=+r.headers.get('Content-Length')||d.size||0;if(!r.body||!tot){const b=await r.arrayBuffer();onp&&onp(1);return b}
+ const rd=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onp&&onp(Math.min(1,n/tot))}
+ const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out.buffer}
+
+/* ---- شاشة الملازم الجاهزة ---- */
+async function rpOpen(){if(!(FB&&FB.db&&FB.auth&&FB.auth.currentUser)){toast('سجّل الدخول أولاً');return}
+ let sc=$('#rpScr');if(sc)sc.remove();sc=document.createElement('div');sc.id='rpScr';
+ sc.innerHTML=`<div class="rph"><div class="r1"><b>📚 الملازم الجاهزة</b><button onclick="$('#rpScr').remove()">✕</button></div><input id="rpQ" placeholder="🔍 ابحث باسم الملزمة أو المادة" value="${esc(RP_Q)}"></div><div class="rpch" id="rpCh"></div><div class="rpbd" id="rpBd"><div class="rpe">⏳ جاري التحميل...</div></div>`;
+ document.body.appendChild(sc);$('#rpQ').oninput=e=>{RP_Q=e.target.value;rpRender()};
+ try{const q=await FB.db.collection('rpdf').get();RPL=q.docs.map(x=>({id:x.id,...x.data()})).filter(x=>x.on!==false&&x.key)}
+ catch(e){$('#rpBd').innerHTML='<div class="rpe">⚠️ ما گدرت أجيب الملازم — تأكد من الإنترنت</div>';return}
+ const ks=new Set(await RPDB.keys());RPL.forEach(x=>x._c=ks.has(x.id));rpRender()}
+function rpRender(){const bd=$('#rpBd'),ch=$('#rpCh');if(!bd)return;
+ const grades=[...new Set(RPL.map(r=>r.grade||'أخرى'))].sort((a,b)=>rpRank(a)-rpRank(b)||a.localeCompare(b,'ar'));
+ if(RP_G&&!grades.includes(RP_G))RP_G='';
+ ch.innerHTML=grades.length>1?[['','الكل']].concat(grades.map(g=>[g,g])).map(([v,t])=>`<button class="${v===RP_G?'on':''}" data-g="${esc(v)}">${esc(t)}</button>`).join(''):'';
+ ch.onclick=e=>{const b=e.target.closest('button');if(!b)return;RP_G=b.dataset.g;rpRender()};
+ const q=rpN(RP_Q);const L=RPL.filter(r=>(!RP_G||(r.grade||'أخرى')===RP_G)&&(!q||rpN([r.title,r.subject,r.grade].join(' ')).includes(q)));
+ if(!RPL.length){bd.innerHTML='<div class="rpe">📚 ما كو ملازم جاهزة بعد<br>قريباً إن شاء الله</div>';return}
+ if(!L.length){bd.innerHTML='<div class="rpe">ما لگيت شي بهذا البحث</div>';return}
+ const by={};L.forEach(r=>{(by[r.grade||'أخرى']=by[r.grade||'أخرى']||[]).push(r)});
+ bd.innerHTML=grades.filter(g=>by[g]).map(g=>`<div class="rpgh">🎓 ${esc(g)} <small>(${by[g].length})</small></div><div class="rpgr">${by[g].sort((a,b)=>(a.subject||'').localeCompare(b.subject||'','ar')||(a.title||'').localeCompare(b.title||'','ar')).map(r=>{const [c,d,ic]=rpSubC(r.subject+' '+r.title);
+  return `<button class="rpc" data-id="${r.id}" style="--c:${c};--d:${d}"><div class="tp">${ic}${r._c?'<em>📱 محفوظة</em>':''}</div><b>${esc(r.title)}</b><small>${esc(r.subject||'')}${r.pages?' — '+r.pages+' صفحة':''}</small></button>`}).join('')}</div>`).join('');
+ bd.onclick=e=>{const b=e.target.closest('.rpc');if(b){const d=RPL.find(x=>x.id===b.dataset.id);if(d)rpView(d)}}}
+
+/* ---- عارض الملزمة (تصفّح فقط) ---- */
+let RPV=null;
+async function rpView(d){rpClose();
+ const v=document.createElement('div');v.id='rpV';
+ v.innerHTML=`<div class="rph"><button id="rpBk">→</button><b>${esc(d.title)}</b><span class="pgn" id="rpPg">…</span><button id="rpZo" style="font-size:18px;padding:3px 12px">−</button><button id="rpZi" style="font-size:18px;padding:3px 12px">+</button></div>
+  <div class="rpsc" id="rpSc"><div class="rpin" id="rpIn"></div></div>
+  <div class="rpft"><button class="buy" id="rpBuy">🛒 أريد هذه الملزمة باسمي</button><button class="sh" id="rpSh">🔗 مشاركة</button></div>
+  <div class="rpld" id="rpLd"><div>⏳ جاري فتح الملزمة...</div><div class="bar"><div></div></div><small id="rpLdT"></small></div>`;
+ document.body.appendChild(v);v.addEventListener('contextmenu',e=>e.preventDefault());
+ const st=RPV={d,pdf:null,zoom:1,pages:[],io:null,cur:1,dead:false};
+ $('#rpBk').onclick=rpClose;
+ $('#rpBuy').onclick=()=>{const m=`مرحباً 👋\nأريد أشتري هذه الملزمة ويكون عليها اسمي:\n📚 ${d.title}\n🎓 ${d.grade||''}${d.subject?' — '+d.subject:''}\n\nاسمي: `;window.open('https://wa.me/'+RP_WA+'?text='+encodeURIComponent(m),'_blank')};
+ $('#rpSh').onclick=async()=>{const u=rpLinkOf(d.id);try{if(navigator.share){await navigator.share({title:d.title,text:'📚 '+d.title+' — '+(d.grade||''),url:u});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(u);toast('✅ انسخ الرابط')}catch(e){prompt('انسخ الرابط:',u)}};
+ $('#rpZi').onclick=()=>rpZoom(1);$('#rpZo').onclick=()=>rpZoom(-1);
+ const bar=v.querySelector('.bar div'),lt=$('#rpLdT');
+ try{
+  let raw=await rpLoadLocal(d),fromNet=false;
+  if(!raw){lt.textContent=d.size?'الحجم '+(d.size/1048576).toFixed(1)+' MB — أول مرة بس، بعدها تفتح فوراً':'';raw=await rpFetch(d,p=>{bar.style.width=Math.round(p*100)+'%'});fromNet=true}
+  if(st.dead)return;
+  const pdfBuf=await rpUnzip(raw,d.gz);
+  if(fromNet)rpSave(d,raw);
+  const lib=await pdfLib();if(st.dead)return;
+  st.pdf=await lib.getDocument({data:new Uint8Array(pdfBuf),isEvalSupported:false}).promise;if(st.dead)return;
+  const p1=await st.pdf.getPage(1),vp=p1.getViewport({scale:1});st.ar=vp.height/vp.width;
+  $('#rpLd').remove();rpLayout();
+ }catch(e){const L=$('#rpLd');if(L)L.innerHTML=`<div>⚠️ ${esc(e.message||'ما گدرت أفتح الملزمة')}</div><button class="btn" onclick="rpView(RPV.d)">🔄 حاول مرة ثانية</button>`}}
+function rpLinkOf(id){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('rp',id);return u.toString()}
+function rpClose(){if(RPV){RPV.dead=true;if(RPV.io)RPV.io.disconnect();try{RPV.pdf&&RPV.pdf.destroy()}catch(e){}RPV=null}const v=$('#rpV');if(v)v.remove()}
+function rpLayout(){const st=RPV;if(!st)return;const sc=$('#rpSc'),inn=$('#rpIn');const W=Math.min(sc.clientWidth,900)*st.zoom;
+ inn.style.width=(W)+'px';const pw=W-16;
+ if(!st.pages.length){for(let i=1;i<=st.pdf.numPages;i++){const p=document.createElement('div');p.className='rpp';p.dataset.n=i;p.innerHTML=`<i>${i}</i>`;inn.appendChild(p);st.pages.push(p)}
+  st.io=new IntersectionObserver(es=>{es.forEach(e=>{const n=+e.target.dataset.n;if(e.isIntersecting)rpDraw(n);else rpFree(n)})},{root:sc,rootMargin:'1200px 0px'});
+  st.pages.forEach(p=>st.io.observe(p));
+  sc.addEventListener('scroll',()=>{const mid=sc.scrollTop+sc.clientHeight/2;let k=1;for(const p of st.pages){if(p.offsetTop<=mid)k=+p.dataset.n;else break}if(k!==st.cur){st.cur=k;rpPgTxt()}},{passive:true});
+  let lt=0;sc.addEventListener('touchend',e=>{const t=Date.now();if(t-lt<300&&e.changedTouches.length===1){rpZoom(st.zoom>1?-9:1)}lt=t},{passive:true})}
+ st.pages.forEach(p=>{p.style.width=pw+'px';p.style.height=Math.round(pw*(+p.dataset.ar||st.ar))+'px'});
+ rpPgTxt();st.pages.forEach(p=>{if(p._cv){p._cv=null;p.innerHTML=`<i>${p.dataset.n}</i>`}});
+ requestAnimationFrame(()=>{const r=sc.getBoundingClientRect();st.pages.forEach(p=>{const b=p.getBoundingClientRect();if(b.bottom>r.top-1200&&b.top<r.bottom+1200)rpDraw(+p.dataset.n)})})}
+function rpPgTxt(){const st=RPV;if(st&&$('#rpPg'))$('#rpPg').textContent=st.cur+' / '+st.pdf.numPages}
+async function rpDraw(n){const st=RPV;if(!st||!st.pdf)return;const p=st.pages[n-1];if(!p||p._cv||p._busy)return;p._busy=1;
+ try{const pg=await st.pdf.getPage(n);if(!RPV||RPV!==st)return;const vp0=pg.getViewport({scale:1});const ar=vp0.height/vp0.width;
+  if(Math.abs(ar-st.ar)>.01){p.dataset.ar=ar;p.style.height=Math.round(p.clientWidth*ar)+'px'}
+  const dpr=Math.min(window.devicePixelRatio||1,2.5),sc=p.clientWidth*dpr/vp0.width,vp=pg.getViewport({scale:sc});
+  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+  await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(!RPV||RPV!==st)return;
+  p.innerHTML='';p.appendChild(c);p._cv=c}catch(e){}finally{p._busy=0}}
+function rpFree(n){const st=RPV;if(!st)return;const p=st.pages[n-1];if(p&&p._cv&&Math.abs(n-st.cur)>4){p._cv.width=p._cv.height=0;p._cv=null;p.innerHTML=`<i>${n}</i>`}}
+function rpZoom(dir){const st=RPV;if(!st||!st.pdf)return;const Z=[1,1.5,2,3];let i=Z.indexOf(st.zoom);i=dir===-9?0:Math.max(0,Math.min(Z.length-1,i+dir));if(Z[i]===st.zoom)return;
+ const sc=$('#rpSc'),fy=(sc.scrollTop+sc.clientHeight/2)/sc.scrollHeight,fx=(sc.scrollLeft+sc.clientWidth/2)/Math.max(1,sc.scrollWidth);st.zoom=Z[i];rpLayout();
+ sc.scrollTop=fy*sc.scrollHeight-sc.clientHeight/2;sc.scrollLeft=fx*sc.scrollWidth-sc.clientWidth/2;toast('🔍 '+Math.round(st.zoom*100)+'%',900)}
+
+/* زر «القوالب» بالشريط السفلي يصير «الجاهزة» */
+(function(){const b=document.querySelector('#bnav [data-n="tpl"]');if(b){b.dataset.n='rp';b.setAttribute('onclick','rpOpen()');b.innerHTML='<i>📚</i>الجاهزة'}})();
+// فتح الرابط ?rp=... يدخل على الملزمة مباشرة (بعد تسجيل الدخول)
+(function(){let id=null;try{id=new URLSearchParams(location.search).get('rp')}catch(_){}if(!id)return;
+ try{const u=new URL(location.href);u.searchParams.delete('rp');history.replaceState(history.state,'',u.toString())}catch(_){}
+ const t0=Date.now();const tick=async()=>{const a=document.getElementById('auth');const authUp=a&&a.offsetParent!==null&&getComputedStyle(a).display!=='none';
+  if(!authUp&&FB&&FB.db&&FB.auth&&FB.auth.currentUser&&R2URL){
+   const ob=document.getElementById('obM');if(ob)ob.classList.add('hidden');
+   try{const s=await FB.db.collection('rpdf').doc(id).get();await rpOpen();if(s.exists&&s.data().on!==false)rpView({id:s.id,...s.data()});else toast('⚠️ هذه الملزمة مو متوفرة حالياً',4000)}catch(e){rpOpen()}return}
+  if(Date.now()-t0<15*60000)setTimeout(tick,800)};setTimeout(tick,2500)})();
+
 {const _bi=bindInfo;bindInfo=function(){const r=_bi.apply(this,arguments);kidsUI();return r}}
 {const _tp=toolPage;toolPage=function(){if(S.kids)return kidTools();return _tp.apply(this,arguments)}}
 {const _ap=applyPick;applyPick=function(img){const T=pTarget;if(T&&T.kind==='kidColor'){closePicker();const o=overlay('🖍️ جاري تحويلها لرسمة تلوين...');kLineArt(img.src).then(r=>{o.remove();kAdd([{kind:'color',src:r.src,word:'',lang:'ar'}])}).catch(()=>{o.remove();kAdd([{kind:'color',src:img.src,word:'',lang:'ar'}])});return}return _ap.apply(this,arguments)}}
