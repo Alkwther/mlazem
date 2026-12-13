@@ -8261,6 +8261,8 @@ function aiUndoBar(before,warn){let b=$('#adBar');if(b)b.remove();b=document.cre
 .rpc{border:0;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.08);text-align:right;padding:0;cursor:pointer;font-family:Cairo,sans-serif;display:flex;flex-direction:column}
 .rpc .tp{height:86px;background:linear-gradient(135deg,var(--c),var(--d));position:relative;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px}
 .rpc .tp em{position:absolute;top:6px;left:6px;font-style:normal;font-size:11px;background:rgba(255,255,255,.9);color:#166534;border-radius:8px;padding:1px 6px;font-weight:800}
+.rpc .tp.im{height:auto;aspect-ratio:3/4;background:#e5e7eb}.rpc .tp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.rpc .pr{display:block;margin:4px 10px 10px;background:#dcfce7;color:#166534;border-radius:10px;padding:3px 8px;font-weight:900;font-size:13px;width:max-content}
 .rpc b{display:block;padding:8px 10px 0;font-size:14px;line-height:1.5;color:#1e1b4b}.rpc small{display:block;padding:2px 10px 10px;color:#6b7280;font-size:12px}
 .rpe{text-align:center;color:#6b7280;padding:50px 20px;line-height:2}
 #rpV{background:#3f3f46}
@@ -8284,6 +8286,14 @@ function rpRank(g){const n=rpN(g),i=RP_GR.findIndex(x=>rpN(x)===n);if(i>=0)retur
 const RP_SUBC=[['احياء','#15803d','#22c55e','🧬'],['كيمياء','#6d28d9','#a855f7','⚗️'],['فيزياء','#1d4ed8','#38bdf8','⚛️'],['رياضيات','#1e3a8a','#6366f1','📐'],['عربي','#92400e','#f59e0b','📖'],['انكليزي','#be123c','#fb7185','🔤'],['انجليزي','#be123c','#fb7185','🔤'],['اسلامي','#065f46','#10b981','🕌'],['اجتماعيات','#9a3412','#fb923c','🌍'],['علوم','#0f766e','#2dd4bf','🔬'],['حاسوب','#334155','#64748b','💻']];
 function rpSubC(s){const n=rpN(s);const m=RP_SUBC.find(x=>n.includes(x[0]));return m?m.slice(1):['#4c1d95','#8b5cf6','📘']}
 let RPL=[],RP_G='',RP_Q='';
+const rpPr=n=>(+n||0)?(+n).toLocaleString('en-US')+' د.ع':'';
+const RPTH={};
+async function rpThumbURL(d){if(!d.thumb)return null;const k='t:'+d.id;if(RPTH[k])return RPTH[k];
+ try{let o=await RPDB.get(k);if(!o||o.tv!==(d.tv||0)){const tok=await FB.auth.currentUser.getIdToken();const r=await fetch(R2URL.replace(/\/+$/,'')+'/obj/'+d.thumb,{headers:{Authorization:'Bearer '+tok}});
+   if(!r.ok)return null;o={tv:d.tv||0,b:await r.blob()};RPDB.set(k,o)}
+  return RPTH[k]=URL.createObjectURL(o.b)}catch(e){return null}}
+function rpLoadThumbs(){document.querySelectorAll('.rpc[data-id]').forEach(async b=>{const d=RPL.find(x=>x.id===b.dataset.id);if(!d||!d.thumb)return;const u=await rpThumbURL(d);if(!u)return;
+ const tp=b.querySelector('.tp');if(!tp||tp.querySelector('img'))return;const im=new Image();im.src=u;im.alt='';tp.classList.add('im');tp.prepend(im)})}
 
 /* ---- ذاكرة الجهاز (مشفّرة) ---- */
 const RPDB={db:null,async open(){if(this.db)return this.db;this.db=await new Promise(res=>{try{const r=indexedDB.open('mlz-rp',1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});return this.db},
@@ -8323,7 +8333,7 @@ function rpRender(){const bd=$('#rpBd'),ch=$('#rpCh');if(!bd)return;
  if(!L.length){bd.innerHTML='<div class="rpe">ما لگيت شي بهذا البحث</div>';return}
  const by={};L.forEach(r=>{(by[r.grade||'أخرى']=by[r.grade||'أخرى']||[]).push(r)});
  bd.innerHTML=grades.filter(g=>by[g]).map(g=>`<div class="rpgh">🎓 ${esc(g)} <small>(${by[g].length})</small></div><div class="rpgr">${by[g].sort((a,b)=>(a.subject||'').localeCompare(b.subject||'','ar')||(a.title||'').localeCompare(b.title||'','ar')).map(r=>{const [c,d,ic]=rpSubC(r.subject+' '+r.title);
-  return `<button class="rpc" data-id="${r.id}" style="--c:${c};--d:${d}"><div class="tp">${ic}${r._c?'<em>📱 محفوظة</em>':''}</div><b>${esc(r.title)}</b><small>${esc(r.subject||'')}${r.pages?' — '+r.pages+' صفحة':''}</small></button>`}).join('')}</div>`).join('');
+  return `<button class="rpc" data-id="${r.id}" style="--c:${c};--d:${d}"><div class="tp${r.thumb?' im':''}">${r.thumb?'':ic}${r._c?'<em>📱 محفوظة</em>':''}</div><b>${esc(r.title)}</b><small>${esc(r.subject||'')}${r.pages?' — '+r.pages+' صفحة':''}</small>${rpPr(r.price)?`<span class="pr">💰 ${rpPr(r.price)}</span>`:''}</button>`}).join('')}</div>`).join('');rpLoadThumbs();
  bd.onclick=e=>{const b=e.target.closest('.rpc');if(b){const d=RPL.find(x=>x.id===b.dataset.id);if(d)rpView(d)}}}
 
 /* ---- عارض الملزمة (تصفّح فقط) ---- */
@@ -8332,12 +8342,12 @@ async function rpView(d){rpClose();
  const v=document.createElement('div');v.id='rpV';
  v.innerHTML=`<div class="rph"><button id="rpBk">→</button><b>${esc(d.title)}</b><span class="pgn" id="rpPg">…</span><button id="rpZo" style="font-size:18px;padding:3px 12px">−</button><button id="rpZi" style="font-size:18px;padding:3px 12px">+</button></div>
   <div class="rpsc" id="rpSc"><div class="rpin" id="rpIn"></div></div>
-  <div class="rpft"><button class="buy" id="rpBuy">🛒 أريد هذه الملزمة باسمي</button><button class="sh" id="rpSh">🔗 مشاركة</button></div>
+  <div class="rpft"><button class="buy" id="rpBuy">🛒 أريدها باسمي${rpPr(d.price)?' — '+rpPr(d.price):''}</button><button class="sh" id="rpSh">🔗 مشاركة</button></div>
   <div class="rpld" id="rpLd"><div>⏳ جاري فتح الملزمة...</div><div class="bar"><div></div></div><small id="rpLdT"></small></div>`;
  document.body.appendChild(v);v.addEventListener('contextmenu',e=>e.preventDefault());
  const st=RPV={d,pdf:null,zoom:1,pages:[],io:null,cur:1,dead:false};
  $('#rpBk').onclick=rpClose;
- $('#rpBuy').onclick=()=>{const m=`مرحباً 👋\nأريد أشتري هذه الملزمة ويكون عليها اسمي:\n📚 ${d.title}\n🎓 ${d.grade||''}${d.subject?' — '+d.subject:''}\n\nاسمي: `;window.open('https://wa.me/'+RP_WA+'?text='+encodeURIComponent(m),'_blank')};
+ $('#rpBuy').onclick=()=>{const m=`مرحباً 👋\nأريد أشتري هذه الملزمة ويكون عليها اسمي:\n📚 ${d.title}\n🎓 ${d.grade||''}${d.subject?' — '+d.subject:''}${rpPr(d.price)?'\n💰 السعر: '+rpPr(d.price):''}\n\nاسمي: `;window.open('https://wa.me/'+RP_WA+'?text='+encodeURIComponent(m),'_blank')};
  $('#rpSh').onclick=async()=>{const u=rpLinkOf(d.id);try{if(navigator.share){await navigator.share({title:d.title,text:'📚 '+d.title+' — '+(d.grade||''),url:u});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(u);toast('✅ انسخ الرابط')}catch(e){prompt('انسخ الرابط:',u)}};
  $('#rpZi').onclick=()=>rpZoom(1);$('#rpZo').onclick=()=>rpZoom(-1);

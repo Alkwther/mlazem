@@ -168,6 +168,7 @@ pre{background:#1d2430;color:#d6e2ff;border-radius:10px;padding:10px;font-size:1
   <label class="f">ملف PDF</label><input type="file" id="rpF" accept="application/pdf,.pdf" class="in" onchange="rpPick(this)">
   <label class="f">اسم الملزمة</label><input class="in" id="rpT" placeholder="مثلاً ملزمة الأحياء — الفصل الأول">
   <div class="row"><div><label class="f">الصف</label><input class="in" id="rpG" list="rpGL" placeholder="مثلاً السادس الإعدادي"></div><div><label class="f">المادة</label><input class="in" id="rpS" list="rpSL" placeholder="مثلاً الأحياء"></div></div>
+  <label class="f">💰 سعر الملزمة (دينار) — يشوفه الأستاذ</label><input class="in" id="rpP" type="number" inputmode="numeric" min="0" step="250" placeholder="مثلاً 15000">
   <datalist id="rpGL"></datalist><datalist id="rpSL"></datalist>
   <button class="btn green" style="width:100%;margin-top:10px;padding:12px" id="rpUp" onclick="rpUpload()">⬆️ رفع ونشر</button>
   <div id="rpProg" class="muted" style="margin-top:6px"></div>
@@ -411,34 +412,54 @@ async function rpIdxLoad(){const L=$('#rpList');if(!R2U){if(L)L.innerHTML='<div 
  try{RPD=await rpIdxGet();renderRp()}catch(e){if(L)L.innerHTML='<div class="muted" style="padding:16px;color:#c62828">⚠️ '+esc(e.message)+'</div>'}}
 
 const RP_GR=['التمهيدي','الروضة','الأول الابتدائي','الثاني الابتدائي','الثالث الابتدائي','الرابع الابتدائي','الخامس الابتدائي','السادس الابتدائي','الأول المتوسط','الثاني المتوسط','الثالث المتوسط','الرابع الإعدادي','الرابع العلمي','الرابع الأدبي','الخامس الإعدادي','الخامس العلمي','الخامس الأدبي','السادس الإعدادي','السادس العلمي','السادس الأدبي'];
+
+async function rpPdfLib(){if(window.pdfjsLib)return window.pdfjsLib;const V='4.10.38',U=[`https://cdn.jsdelivr.net/npm/pdfjs-dist@${V}/build/`,`https://unpkg.com/pdfjs-dist@${V}/build/`];let er;
+ for(const u of U){try{const m=await import(u+'pdf.min.mjs');m.GlobalWorkerOptions.workerSrc=u+'pdf.worker.min.mjs';window.pdfjsLib=m;return m}catch(e){er=e}}throw er}
+// صورة الغلاف = أول صفحة من الـ PDF
+async function rpThumb(buf){const lib=await rpPdfLib();const pdf=await lib.getDocument({data:new Uint8Array(buf.slice(0)),isEvalSupported:false}).promise;
+ try{const pg=await pdf.getPage(1),v0=pg.getViewport({scale:1}),sc=480/v0.width,vp=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;
+  return {blob:await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),pages:pdf.numPages}}finally{try{pdf.destroy()}catch(e){}}}
+async function rpPutBlob(key,blob,type){const t=await FB.auth.currentUser.getIdToken();const r=await fetch(R2U.replace(/\/+$/,'')+'/obj/'+key,{method:'PUT',headers:{Authorization:'Bearer '+t,'Content-Type':type},body:blob});
+ if(!r.ok){let e='';try{e=(await r.json()).error}catch(_){}throw new Error(e||('R2 '+r.status))}}
+function rpPrice(n){n=+n||0;return n?n.toLocaleString('en-US')+' د.ع':'بدون سعر'}
+// توليد الغلاف لملزمة مرفوعة قبل
+async function rpMakeThumb(id){const d=RPD.find(x=>x.id===id);if(!d)return;const b=$('#rpth_'+id);if(b){b.disabled=true;b.textContent='⏳'}
+ try{const r=await r2Req('GET',d.key);let buf=await r.arrayBuffer();if(d.gz)buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const th=await rpThumb(buf);const tk='rpdf/'+id+'.jpg';await rpPutBlob(tk,th.blob,'image/jpeg');
+  await rpIdxEdit(L=>{const x=L.find(y=>y.id===id);if(x){x.thumb=tk;x.tv=Date.now();if(!x.pages)x.pages=th.pages}return L});toast('✅ انضافت صورة الغلاف')}
+ catch(e){toast('خطأ: '+e.message);if(b){b.disabled=false;b.textContent='🖼️ الغلاف'}}}
 function rpLink(id){return 'https://alkwther.github.io/mlazem/mlazem-designer.html?rp='+encodeURIComponent(id)}
 function rpPick(i){const f=i.files[0];if(!f)return;if(!$('#rpT').value.trim())$('#rpT').value=f.name.replace(/\.pdf$/i,'').replace(/[_-]+/g,' ').trim()}
 function rpSize(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB'}
 async function rpGzip(buf){if(typeof CompressionStream==='undefined')return null;try{const out=await new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();return out.byteLength<buf.byteLength*.97?out:null}catch(e){return null}}
 async function rpUpload(){
  const f=$('#rpF').files[0],title=$('#rpT').value.trim(),grade=$('#rpG').value.trim(),subject=$('#rpS').value.trim(),P=$('#rpProg'),B=$('#rpUp');
- if(!f){toast('اختار ملف PDF');return}if(!title||!grade){toast('اكتب اسم الملزمة والصف');return}
+ if(!f){toast('اختار ملف PDF');return}if(!title||!grade){toast('اكتب اسم الملزمة والصف');return}const price=Math.round(+$('#rpP').value||0);if(!price){toast('اكتب سعر الملزمة');return}
  if(!R2U){toast('أضف رابط Cloudflare من الإعدادات أولاً');return}
  if(f.size>95*1048576){toast('الملف أكبر من 95 MB');return}
  B.disabled=true;try{
   P.textContent='⏳ تجهيز الملف...';const buf=await f.arrayBuffer();
   const head=new TextDecoder('latin1').decode(new Uint8Array(buf.slice(0,1024)));if(!/%PDF-/.test(head))throw new Error('الملف مو PDF');
   const txt=new TextDecoder('latin1').decode(new Uint8Array(buf));let pages=0;const mc=txt.match(/\/Count\s+(\d+)/g);if(mc)pages=Math.max(...mc.map(x=>+x.replace(/\D/g,'')));if(!pages)pages=(txt.match(/\/Type\s*\/Page(?!s)/g)||[]).length;
+  P.textContent='🖼️ تجهيز صورة الغلاف...';let th=null;try{th=await rpThumb(buf);if(th.pages)pages=th.pages}catch(e){}
+  P.textContent='⏳ ضغط الملف...';
   const gz=await rpGzip(buf),body=gz||buf;
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),key='rpdf/'+id+(gz?'.pdf.gz':'.pdf');
+  let thumb='';if(th&&th.blob){try{await rpPutBlob('rpdf/'+id+'.jpg',th.blob,'image/jpeg');thumb='rpdf/'+id+'.jpg'}catch(e){}}
   P.textContent='⬆️ جاري الرفع ('+rpSize(body.byteLength)+')... لا تسكّر الصفحة';
   const t=await FB.auth.currentUser.getIdToken();
   const r=await fetch(R2U.replace(/\/+$/,'')+'/obj/'+key,{method:'PUT',headers:{Authorization:'Bearer '+t,'Content-Type':gz?'application/gzip':'application/pdf'},body});
   if(!r.ok){let e='';try{e=(await r.json()).error}catch(_){}throw new Error(e||('R2 '+r.status))}
-  await rpIdxEdit(L=>{L.push({id,title,grade,subject,key,gz:!!gz,size:body.byteLength,pages,on:true,v:Date.now(),at:Date.now()});return L});
+  await rpIdxEdit(L=>{L.push({id,title,grade,subject,price,thumb,tv:Date.now(),key,gz:!!gz,size:body.byteLength,pages,on:true,v:Date.now(),at:Date.now()});return L});
   P.innerHTML='✅ تم النشر — <a href="#" onclick="copyTxt(\''+rpLink(id)+'\');return false">📋 نسخ الرابط</a>';
-  $('#rpF').value='';$('#rpT').value='';toast('✅ انرفعت الملزمة');
+  $('#rpF').value='';$('#rpT').value='';$('#rpP').value='';toast('✅ انرفعت الملزمة');
  }catch(e){P.textContent='❌ '+(e.message||e)}finally{B.disabled=false}}
 async function rpToggle(id){const d=RPD.find(x=>x.id===id);if(!d)return;try{await rpIdxEdit(L=>{const x=L.find(y=>y.id===id);if(x)x.on=!x.on;return L});toast(d.on?'🚫 انخفت عن الأساتذة':'✅ رجعت تظهر')}catch(e){toast('خطأ: '+e.message)}}
 async function rpDel(id){const b=$('#rpx_'+id);if(!b.dataset.c){b.dataset.c=1;b.textContent='⚠️ اضغط مرة ثانية';setTimeout(()=>{if(b){delete b.dataset.c;b.textContent='🗑️'}},3000);return}
- const d=RPD.find(x=>x.id===id);try{await rpIdxEdit(L=>L.filter(y=>y.id!==id));if(d&&d.key&&R2U)await r2Req('DELETE',d.key).catch(()=>{});toast('🗑️ انحذفت')}catch(e){toast('خطأ: '+e.message)}}
-async function rpEdit(id){const d=RPD.find(x=>x.id===id);if(!d)return;const t=prompt('اسم الملزمة',d.title||'');if(t==null)return;const g=prompt('الصف',d.grade||'');if(g==null)return;const s=prompt('المادة',d.subject||'');if(s==null)return;
- try{await rpIdxEdit(L=>{const x=L.find(y=>y.id===id);if(x){x.title=t.trim()||x.title;x.grade=g.trim()||x.grade;x.subject=s.trim()}return L});toast('✅ تم التعديل')}catch(e){toast('خطأ: '+e.message)}}
+ const d=RPD.find(x=>x.id===id);try{await rpIdxEdit(L=>L.filter(y=>y.id!==id));if(d&&d.key&&R2U)await r2Req('DELETE',d.key).catch(()=>{});if(d&&d.thumb&&R2U)await r2Req('DELETE',d.thumb).catch(()=>{});toast('🗑️ انحذفت')}catch(e){toast('خطأ: '+e.message)}}
+async function rpEdit(id){const d=RPD.find(x=>x.id===id);if(!d)return;const t=prompt('اسم الملزمة',d.title||'');if(t==null)return;const g=prompt('الصف',d.grade||'');if(g==null)return;const s=prompt('المادة',d.subject||'');if(s==null)return;const pr=prompt('السعر (دينار)',d.price||'');if(pr==null)return;
+ try{await rpIdxEdit(L=>{const x=L.find(y=>y.id===id);if(x){x.title=t.trim()||x.title;x.grade=g.trim()||x.grade;x.subject=s.trim();if(+pr>=0&&String(pr).trim()!=='')x.price=Math.round(+pr)}return L});toast('✅ تم التعديل')}catch(e){toast('خطأ: '+e.message)}}
 function rpRank(g){g=String(g||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');const i=RP_GR.findIndex(x=>x.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه')===g);if(i>=0)return i;
  const o=['الاول','الثاني','الثالث','الرابع','الخامس','السادس'].findIndex(w=>g.includes(w));const st=/ابتدا/.test(g)?0:/متوسط/.test(g)?6:/اعدادي|علمي|ادبي/.test(g)?9:/روضه|تمهيدي|kg/i.test(g)?-3:50;return st===50?100:st+o+2}
 function renderRp(){const L=$('#rpList');if(!L)return;
@@ -448,10 +469,10 @@ function renderRp(){const L=$('#rpList');if(!L)return;
  const by={};RPD.forEach(r=>{(by[r.grade||'بدون صف']=by[r.grade||'بدون صف']||[]).push(r)});
  L.innerHTML=Object.keys(by).sort((a,b)=>rpRank(a)-rpRank(b)||a.localeCompare(b,'ar')).map(g=>`<div style="padding:10px 14px;background:#ede9fe;font-weight:800;color:#5b21b6">🎓 ${esc(g)} <span class="muted">(${by[g].length})</span></div>`+
   by[g].sort((a,b)=>(a.subject||'').localeCompare(b.subject||'','ar')||(a.title||'').localeCompare(b.title||'','ar')).map(r=>`<div style="padding:10px 14px;border-bottom:1px solid #eee;${r.on?'':'opacity:.55'}">
-   <b>📄 ${esc(r.title)}</b><div class="muted">${esc(r.subject||'')} — ${r.pages||'?'} صفحة — ${rpSize(r.size||0)}${r.on?'':' — 🚫 مخفية'}</div>
+   <b>📄 ${esc(r.title)}</b><div class="muted">${esc(r.subject||'')} — ${r.pages||'?'} صفحة — ${rpSize(r.size||0)}${r.on?'':' — 🚫 مخفية'}</div><div style="font-weight:800;color:${r.price?'#15803d':'#c62828'}">💰 ${rpPrice(r.price)}${r.thumb?'':' — <span style="color:#c62828">بدون صورة غلاف</span>'}</div>
    <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap"><button class="btn sm" onclick="copyTxt('${rpLink(r.id)}')">📋 الرابط</button>
    <a class="btn sm wa" target="_blank" href="https://wa.me/?text=${encodeURIComponent('📚 '+r.title+' — '+(r.grade||'')+'\nتصفّحها من هنا:\n'+rpLink(r.id))}">💬 واتساب</a>
-   <button class="btn sm" onclick="rpEdit('${r.id}')">✏️</button><button class="btn sm" onclick="rpToggle('${r.id}')">${r.on?'🚫 إخفاء':'👁️ إظهار'}</button><button class="btn sm red" id="rpx_${r.id}" onclick="rpDel('${r.id}')">🗑️</button></div></div>`).join('')).join('')}
+   <button class="btn sm" onclick="rpEdit('${r.id}')">✏️ تعديل/سعر</button>${r.thumb?'':`<button class="btn sm" id="rpth_${r.id}" onclick="rpMakeThumb('${r.id}')">🖼️ الغلاف</button>`}<button class="btn sm" onclick="rpToggle('${r.id}')">${r.on?'🚫 إخفاء':'👁️ إظهار'}</button><button class="btn sm red" id="rpx_${r.id}" onclick="rpDel('${r.id}')">🗑️</button></div></div>`).join('')).join('')}
 
 /* ---- ready booklets ---- */
 const rdTot=r=>r.pm==='fixed'?Math.round(+r.fp||0):Math.round((r.pm==='page'?(+r.pp||0):(RPP||PRICE))*(r.pages||0));
