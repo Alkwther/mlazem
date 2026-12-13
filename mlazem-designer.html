@@ -8303,11 +8303,14 @@ async function rpFetch(d,onp){const tok=await FB.auth.currentUser.getIdToken();
  const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out.buffer}
 
 /* ---- شاشة الملازم الجاهزة ---- */
-async function rpOpen(){if(!(FB&&FB.db&&FB.auth&&FB.auth.currentUser)){toast('سجّل الدخول أولاً');return}
+async function rpIdx(){if(!R2URL)throw new Error('الخدمة غير مفعّلة');const tok=await FB.auth.currentUser.getIdToken();
+ const r=await fetch(R2URL.replace(/\/+$/,'')+'/obj/rpdf/index.json?t='+Date.now(),{headers:{Authorization:'Bearer '+tok},cache:'no-store'}).catch(()=>{throw new Error('تأكد من الإنترنت')});
+ if(r.status===404)return [];if(!r.ok)throw new Error('خطأ '+r.status);const j=await r.json();return (Array.isArray(j.list)?j.list:[]).filter(x=>x&&x.on!==false&&x.key)}
+async function rpOpen(){if(!(FB&&FB.auth&&FB.auth.currentUser)){toast('سجّل الدخول أولاً');return}
  let sc=$('#rpScr');if(sc)sc.remove();sc=document.createElement('div');sc.id='rpScr';
  sc.innerHTML=`<div class="rph"><div class="r1"><b>📚 الملازم الجاهزة</b><button onclick="$('#rpScr').remove()">✕</button></div><input id="rpQ" placeholder="🔍 ابحث باسم الملزمة أو المادة" value="${esc(RP_Q)}"></div><div class="rpch" id="rpCh"></div><div class="rpbd" id="rpBd"><div class="rpe">⏳ جاري التحميل...</div></div>`;
  document.body.appendChild(sc);$('#rpQ').oninput=e=>{RP_Q=e.target.value;rpRender()};
- try{const q=await FB.db.collection('rpdf').get();RPL=q.docs.map(x=>({id:x.id,...x.data()})).filter(x=>x.on!==false&&x.key)}
+ try{RPL=await rpIdx()}
  catch(e){$('#rpBd').innerHTML='<div class="rpe">⚠️ ما گدرت أجيب الملازم — تأكد من الإنترنت</div>';return}
  const ks=new Set(await RPDB.keys());RPL.forEach(x=>x._c=ks.has(x.id));rpRender()}
 function rpRender(){const bd=$('#rpBd'),ch=$('#rpCh');if(!bd)return;
@@ -8381,9 +8384,9 @@ function rpZoom(dir){const st=RPV;if(!st||!st.pdf)return;const Z=[1,1.5,2,3];let
 (function(){let id=null;try{id=new URLSearchParams(location.search).get('rp')}catch(_){}if(!id)return;
  try{const u=new URL(location.href);u.searchParams.delete('rp');history.replaceState(history.state,'',u.toString())}catch(_){}
  const t0=Date.now();const tick=async()=>{const a=document.getElementById('auth');const authUp=a&&a.offsetParent!==null&&getComputedStyle(a).display!=='none';
-  if(!authUp&&FB&&FB.db&&FB.auth&&FB.auth.currentUser&&R2URL){
+  if(!authUp&&FB&&FB.auth&&FB.auth.currentUser&&R2URL){
    const ob=document.getElementById('obM');if(ob)ob.classList.add('hidden');
-   try{const s=await FB.db.collection('rpdf').doc(id).get();await rpOpen();if(s.exists&&s.data().on!==false)rpView({id:s.id,...s.data()});else toast('⚠️ هذه الملزمة مو متوفرة حالياً',4000)}catch(e){rpOpen()}return}
+   try{await rpOpen();const d=RPL.find(x=>x.id===id);if(d)rpView(d);else toast('⚠️ هذه الملزمة مو متوفرة حالياً',4000)}catch(e){rpOpen()}return}
   if(Date.now()-t0<15*60000)setTimeout(tick,800)};setTimeout(tick,2500)})();
 
 {const _bi=bindInfo;bindInfo=function(){const r=_bi.apply(this,arguments);kidsUI();return r}}

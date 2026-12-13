@@ -401,6 +401,15 @@ function perStart(p){const d=new Date();d.setHours(0,0,0,0);if(p==='week')d.setD
 
 /* ---- 📚 الملازم الجاهزة PDF (تصفّح فقط) ---- */
 let RPD=[];
+const RP_IDX='rpdf/index.json';
+async function rpIdxGet(){const t=await FB.auth.currentUser.getIdToken();const r=await fetch(R2U.replace(/\/+$/,'')+'/obj/'+RP_IDX+'?t='+Date.now(),{headers:{Authorization:'Bearer '+t},cache:'no-store'});
+ if(r.status===404)return [];if(!r.ok){let e='';try{e=(await r.json()).error}catch(_){}throw new Error(e||('R2 '+r.status))}const j=await r.json();return Array.isArray(j.list)?j.list:[]}
+async function rpIdxPut(list){const t=await FB.auth.currentUser.getIdToken();const r=await fetch(R2U.replace(/\/+$/,'')+'/obj/'+RP_IDX,{method:'PUT',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({v:Date.now(),list})});
+ if(!r.ok){let e='';try{e=(await r.json()).error}catch(_){}throw new Error(e||('R2 '+r.status))}RPD=list;renderRp()}
+async function rpIdxEdit(fn){const L=await rpIdxGet();const out=fn(L)||L;await rpIdxPut(out)}
+async function rpIdxLoad(){const L=$('#rpList');if(!R2U){if(L)L.innerHTML='<div class="muted" style="padding:16px;text-align:center">أضف رابط Cloudflare من الإعدادات حتى تشتغل ملازم PDF</div>';return}
+ try{RPD=await rpIdxGet();renderRp()}catch(e){if(L)L.innerHTML='<div class="muted" style="padding:16px;color:#c62828">⚠️ '+esc(e.message)+'</div>'}}
+
 const RP_GR=['التمهيدي','الروضة','الأول الابتدائي','الثاني الابتدائي','الثالث الابتدائي','الرابع الابتدائي','الخامس الابتدائي','السادس الابتدائي','الأول المتوسط','الثاني المتوسط','الثالث المتوسط','الرابع الإعدادي','الرابع العلمي','الرابع الأدبي','الخامس الإعدادي','الخامس العلمي','الخامس الأدبي','السادس الإعدادي','السادس العلمي','السادس الأدبي'];
 function rpLink(id){return 'https://alkwther.github.io/mlazem/mlazem-designer.html?rp='+encodeURIComponent(id)}
 function rpPick(i){const f=i.files[0];if(!f)return;if(!$('#rpT').value.trim())$('#rpT').value=f.name.replace(/\.pdf$/i,'').replace(/[_-]+/g,' ').trim()}
@@ -421,15 +430,15 @@ async function rpUpload(){
   const t=await FB.auth.currentUser.getIdToken();
   const r=await fetch(R2U.replace(/\/+$/,'')+'/obj/'+key,{method:'PUT',headers:{Authorization:'Bearer '+t,'Content-Type':gz?'application/gzip':'application/pdf'},body});
   if(!r.ok){let e='';try{e=(await r.json()).error}catch(_){}throw new Error(e||('R2 '+r.status))}
-  await FB.db.collection('rpdf').doc(id).set({title,grade,subject,key,gz:!!gz,size:body.byteLength,pages,on:true,v:Date.now(),at:Date.now()});
+  await rpIdxEdit(L=>{L.push({id,title,grade,subject,key,gz:!!gz,size:body.byteLength,pages,on:true,v:Date.now(),at:Date.now()});return L});
   P.innerHTML='✅ تم النشر — <a href="#" onclick="copyTxt(\''+rpLink(id)+'\');return false">📋 نسخ الرابط</a>';
   $('#rpF').value='';$('#rpT').value='';toast('✅ انرفعت الملزمة');
  }catch(e){P.textContent='❌ '+(e.message||e)}finally{B.disabled=false}}
-async function rpToggle(id){const d=RPD.find(x=>x.id===id);if(!d)return;await FB.db.collection('rpdf').doc(id).set({on:!d.on},{merge:true});toast(d.on?'🚫 انخفت عن الأساتذة':'✅ رجعت تظهر')}
+async function rpToggle(id){const d=RPD.find(x=>x.id===id);if(!d)return;try{await rpIdxEdit(L=>{const x=L.find(y=>y.id===id);if(x)x.on=!x.on;return L});toast(d.on?'🚫 انخفت عن الأساتذة':'✅ رجعت تظهر')}catch(e){toast('خطأ: '+e.message)}}
 async function rpDel(id){const b=$('#rpx_'+id);if(!b.dataset.c){b.dataset.c=1;b.textContent='⚠️ اضغط مرة ثانية';setTimeout(()=>{if(b){delete b.dataset.c;b.textContent='🗑️'}},3000);return}
- const d=RPD.find(x=>x.id===id);try{if(d&&d.key&&R2U)await r2Req('DELETE',d.key).catch(()=>{});await FB.db.collection('rpdf').doc(id).delete();toast('🗑️ انحذفت')}catch(e){toast('خطأ: '+e.message)}}
+ const d=RPD.find(x=>x.id===id);try{await rpIdxEdit(L=>L.filter(y=>y.id!==id));if(d&&d.key&&R2U)await r2Req('DELETE',d.key).catch(()=>{});toast('🗑️ انحذفت')}catch(e){toast('خطأ: '+e.message)}}
 async function rpEdit(id){const d=RPD.find(x=>x.id===id);if(!d)return;const t=prompt('اسم الملزمة',d.title||'');if(t==null)return;const g=prompt('الصف',d.grade||'');if(g==null)return;const s=prompt('المادة',d.subject||'');if(s==null)return;
- await FB.db.collection('rpdf').doc(id).set({title:t.trim()||d.title,grade:g.trim()||d.grade,subject:s.trim()},{merge:true});toast('✅ تم التعديل')}
+ try{await rpIdxEdit(L=>{const x=L.find(y=>y.id===id);if(x){x.title=t.trim()||x.title;x.grade=g.trim()||x.grade;x.subject=s.trim()}return L});toast('✅ تم التعديل')}catch(e){toast('خطأ: '+e.message)}}
 function rpRank(g){g=String(g||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');const i=RP_GR.findIndex(x=>x.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه')===g);if(i>=0)return i;
  const o=['الاول','الثاني','الثالث','الرابع','الخامس','السادس'].findIndex(w=>g.includes(w));const st=/ابتدا/.test(g)?0:/متوسط/.test(g)?6:/اعدادي|علمي|ادبي/.test(g)?9:/روضه|تمهيدي|kg/i.test(g)?-3:50;return st===50?100:st+o+2}
 function renderRp(){const L=$('#rpList');if(!L)return;
@@ -503,9 +512,8 @@ function startData(){
  unsubs.push(FB.db.collection('codes').orderBy('createdAt','desc').limit(500).onSnapshot(q=>{CODES=q.docs.map(d=>({id:d.id,...d.data()}));renderCodes();renderHome()}));
  FB.db.doc('settings/main').get().then(async s=>{let v=s.exists?s.data():{};
   if(!s.exists||v.pricePerPage==null||v.trialPages==null){v={pricePerPage:v.pricePerPage!=null?v.pricePerPage:150,trialPages:v.trialPages!=null?v.trialPages:3};await FB.db.doc('settings/main').set(v,{merge:true})}
-  PRICE=+v.pricePerPage;$('#price').value=PRICE;['rdp:readyPrice','kdp:kidsPrice','hwp:hwPagePrice'].forEach(x=>{const[a,b]=x.split(':');const e=$('#'+a);if(e)e.value=v[b]!=null?v[b]:''});$('#trial').value=v.trialPages;$('#cvp').value=v.coverPrice!=null?v.coverPrice:'';RPP=+v.readyPagePrice||0;$('#rpp').value=RPP||'';R2U=v.r2Url||'';$('#r2u').value=R2U;renderReady();hwLoad()});
- unsubs.push(FB.db.collection('rpdf').onSnapshot(q=>{RPD=q.docs.map(d=>({id:d.id,...d.data()}));renderRp()},e=>{const L=$('#rpList');if(L)L.innerHTML='<div class="muted" style="padding:16px;color:#c62828">⚠️ حدّث قواعد Firebase من الإعدادات (انسخها والصقها بـ Firebase) حتى تشتغل ملازم PDF</div>'}));
-  unsubs.push(FB.db.collection('ready').onSnapshot(q=>{RD=q.docs.map(d=>({id:d.id,...d.data()}));RD.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));renderReady()},e=>{$('#rdList').innerHTML='<div class="muted" style="padding:16px;color:#c62828">⚠️ حدّث قواعد Firebase من الإعدادات حتى تشتغل الملازم الجاهزة</div>'}));
+  PRICE=+v.pricePerPage;$('#price').value=PRICE;['rdp:readyPrice','kdp:kidsPrice','hwp:hwPagePrice'].forEach(x=>{const[a,b]=x.split(':');const e=$('#'+a);if(e)e.value=v[b]!=null?v[b]:''});$('#trial').value=v.trialPages;$('#cvp').value=v.coverPrice!=null?v.coverPrice:'';RPP=+v.readyPagePrice||0;$('#rpp').value=RPP||'';R2U=v.r2Url||'';$('#r2u').value=R2U;rpIdxLoad();renderReady();hwLoad()});
+ unsubs.push(FB.db.collection('ready').onSnapshot(q=>{RD=q.docs.map(d=>({id:d.id,...d.data()}));RD.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));renderReady()},e=>{$('#rdList').innerHTML='<div class="muted" style="padding:16px;color:#c62828">⚠️ حدّث قواعد Firebase من الإعدادات حتى تشتغل الملازم الجاهزة</div>'}));
  unsubs.push(FB.db.collection('secrets').onSnapshot(q=>{SECRETS={};q.docs.forEach(d=>SECRETS[d.id]=d.data());renderDes()}));
  unsubs.push(FB.db.collection('booklets').orderBy('lastAt','desc').limit(500).onSnapshot(q=>{BK=q.docs.map(d=>({id:d.id,...d.data()}));renderBk();renderReady()}));
  loadTx();
