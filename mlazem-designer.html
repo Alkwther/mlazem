@@ -3654,7 +3654,7 @@ async function smartImport(pdf,lib,N,o,forceOcr,name,fp){
  const col=(pages.find(p=>p.col)||{}).col;
  // 4) بناء الملزمة
  const blocks=[];let cur=[];const flush=()=>{if(cur.length){blocks.push({id:uid(),type:'text',text:cur.join('\n')});cur=[]}};let title='';
- pages.forEach((pg,pi)=>{if(pi&&hwChapStart(p))cur.push('---');let prev=null;
+ pages.forEach((pg,pi)=>{if(pi&&hwChapStart(pg))cur.push('---');let prev=null;
   pg.EL.forEach(e=>{
    if(e.k==='img'){flush();prev=null;const I=e.img;blocks.push({id:uid(),type:'image',src:I.src,w:I.w,h:I.h,full:I.whole?1:0,width:I.whole?100:Math.max(12,Math.min(100,Math.round(I.pw/BODYW*100))),caption:'',ann:(I.lab||[]),annStyle:(I.lab&&I.lab.length?'inplace':'box'),annSize:'m'});return}
    if(e.k==='md'){cur.push(e.t);prev=null;return}
@@ -3775,7 +3775,7 @@ async function hwBuild(){const P=HW.pages;const nok=P.filter(p=>!p.ok).length,un
   showTab('vPreview');await renderPages();showPage(1);liveSoon(300);
   popup('✅','صارت ملزمة',`نفس ترتيب ورقة الأستاذ (${P.length} صفحة).<br>👆 اضغط على أي كتابة حتى تعدّلها أو تكبّرها أو تغيّر لونها، واسحبها بإصبعك حتى تحرّكها.<br>💰 عند التنزيل PDF: <b>${fmt(HWPRICE())}</b> دينار للصفحة.`);return}
  const blocks=[];let cur=[];const flush=()=>{if(cur.length){blocks.push({id:uid(),type:'text',text:cur.join('\n')});cur=[]}};
- P.forEach((p,pi)=>{if(pi&&hwChapStart(p))cur.push('---');String(p.md||'').replace(/⟦([^⟧]*)⟧/g,'$1').split('\n').filter(l=>!/^\s*─{3,}\s*$/.test(l)).forEach(l=>{const m=l.trim().match(/^\[\[شكل (\d+)\]\]$/);
+ P.forEach((p,pi)=>{if(pi&&hwChapStart(pg))cur.push('---');String(p.md||'').replace(/⟦([^⟧]*)⟧/g,'$1').split('\n').filter(l=>!/^\s*─{3,}\s*$/.test(l)).forEach(l=>{const m=l.trim().match(/^\[\[شكل (\d+)\]\]$/);
   if(m){const I=(p.figs||[])[+m[1]-1];if(I){flush();blocks.push({id:uid(),type:'image',src:I.src,w:I.w,h:I.h,width:Math.max(20,Math.min(100,Math.round(I.pw*794/BODYW*100))),caption:'',ann:[],annStyle:'box',annSize:'m'})}return}
   let t=hwQAmd(l.replace(/\[\[شكل \d+\]\]/g,''));if(!t.trim())return;const tt=t.trim();
   if((/^=/.test(tt)&&!/^==/.test(tt))||/^[!?؟]/.test(tt)||/^-{3,}$/.test(tt)||/^-\s*\d/.test(tt))t='\u200b'+tt;cur.push(t)})});flush();
@@ -8285,11 +8285,16 @@ function rpRank(g){const n=rpN(g),i=RP_GR.findIndex(x=>rpN(x)===n);if(i>=0)retur
  const o=['الاول','الثاني','الثالث','الرابع','الخامس','السادس'].findIndex(w=>n.includes(w));const st=/ابتدا/.test(n)?0:/متوسط/.test(n)?6:/اعدادي|علمي|ادبي/.test(n)?9:/روضه|تمهيدي|kg/i.test(n)?-3:50;return st===50?100:st+o+2}
 const RP_SUBC=[['احياء','#15803d','#22c55e','🧬'],['كيمياء','#6d28d9','#a855f7','⚗️'],['فيزياء','#1d4ed8','#38bdf8','⚛️'],['رياضيات','#1e3a8a','#6366f1','📐'],['عربي','#92400e','#f59e0b','📖'],['انكليزي','#be123c','#fb7185','🔤'],['انجليزي','#be123c','#fb7185','🔤'],['اسلامي','#065f46','#10b981','🕌'],['اجتماعيات','#9a3412','#fb923c','🌍'],['علوم','#0f766e','#2dd4bf','🔬'],['حاسوب','#334155','#64748b','💻']];
 function rpSubC(s){const n=rpN(s);const m=RP_SUBC.find(x=>n.includes(x[0]));return m?m.slice(1):['#4c1d95','#8b5cf6','📘']}
-let RPL=[],RP_G='',RP_Q='';
+let RPL=[],RP_G='',RP_Q='',RP_W='';
+// رابط الـ Worker: من الإعدادات (بعد الدخول) أو من الرابط أو من آخر مرة — حتى يشتغل بدون تسجيل دخول
+function rpBase(){let b=(typeof R2URL!=='undefined'&&R2URL)||RP_W;if(!b){try{b=localStorage.getItem('rpW')||''}catch(e){}}
+ if(typeof R2URL!=='undefined'&&R2URL){try{localStorage.setItem('rpW',R2URL)}catch(e){}}return String(b||'').replace(/\/+$/,'')}
+function rpUser(){try{return FB&&FB.auth&&FB.auth.currentUser||null}catch(e){return null}}
+async function rpHdr(){const u=rpUser();if(!u)return {};try{return {Authorization:'Bearer '+await u.getIdToken()}}catch(e){return {}}}
 const rpPr=n=>(+n||0)?(+n).toLocaleString('en-US')+' د.ع':'';
 const RPTH={};
 async function rpThumbURL(d){if(!d.thumb)return null;const k='t:'+d.id;if(RPTH[k])return RPTH[k];
- try{let o=await RPDB.get(k);if(!o||o.tv!==(d.tv||0)){const tok=await FB.auth.currentUser.getIdToken();const r=await fetch(R2URL.replace(/\/+$/,'')+'/obj/'+d.thumb,{headers:{Authorization:'Bearer '+tok}});
+ try{let o=await RPDB.get(k);if(!o||o.tv!==(d.tv||0)){const r=await fetch(rpBase()+'/obj/'+d.thumb);
    if(!r.ok)return null;o={tv:d.tv||0,b:await r.blob()};RPDB.set(k,o)}
   return RPTH[k]=URL.createObjectURL(o.b)}catch(e){return null}}
 function rpLoadThumbs(){document.querySelectorAll('.rpc[data-id]').forEach(async b=>{const d=RPL.find(x=>x.id===b.dataset.id);if(!d||!d.thumb)return;const u=await rpThumbURL(d);if(!u)return;
@@ -8300,23 +8305,23 @@ const RPDB={db:null,async open(){if(this.db)return this.db;this.db=await new Pro
  async get(k){const d=await this.open();if(!d)return null;return new Promise(res=>{try{const q=d.transaction('b').objectStore('b').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}})},
  async set(k,v){const d=await this.open();if(!d)return;return new Promise(res=>{try{const t=d.transaction('b','readwrite');t.objectStore('b').put(v,k);t.oncomplete=()=>res();t.onerror=()=>res()}catch(e){res()}})},
  async keys(){const d=await this.open();if(!d)return[];return new Promise(res=>{try{const q=d.transaction('b').objectStore('b').getAllKeys();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}catch(e){res([])}})}};
-async function rpKey(id){const uid=(FB&&FB.auth&&FB.auth.currentUser&&FB.auth.currentUser.uid)||'x';
+async function rpKey(id){const uid='dev';
  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mlz-rp|'+id+'|'+uid+'|kwth'));return crypto.subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt'])}
 async function rpSave(d,buf){try{const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await rpKey(d.id),buf);await RPDB.set(d.id,{v:d.v||0,iv,c});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}catch(e){}}
 async function rpLoadLocal(d){try{const o=await RPDB.get(d.id);if(!o||(o.v||0)!==(d.v||0))return null;return await crypto.subtle.decrypt({name:'AES-GCM',iv:o.iv},await rpKey(d.id),o.c)}catch(e){return null}}
 async function rpUnzip(buf,gz){if(!gz)return buf;return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
-async function rpFetch(d,onp){const tok=await FB.auth.currentUser.getIdToken();
- const r=await fetch(R2URL.replace(/\/+$/,'')+'/obj/'+d.key,{headers:{Authorization:'Bearer '+tok}}).catch(()=>{throw new Error('تأكد من الإنترنت')});
+async function rpFetch(d,onp){
+ const r=await fetch(rpBase()+'/obj/'+d.key).catch(()=>{throw new Error('تأكد من الإنترنت')});
  if(!r.ok)throw new Error(r.status===404?'الملزمة انحذفت':'خطأ '+r.status);
  const tot=+r.headers.get('Content-Length')||d.size||0;if(!r.body||!tot){const b=await r.arrayBuffer();onp&&onp(1);return b}
  const rd=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onp&&onp(Math.min(1,n/tot))}
  const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out.buffer}
 
 /* ---- شاشة الملازم الجاهزة ---- */
-async function rpIdx(){if(!R2URL)throw new Error('الخدمة غير مفعّلة');const tok=await FB.auth.currentUser.getIdToken();
- const r=await fetch(R2URL.replace(/\/+$/,'')+'/obj/rpdf/index.json?t='+Date.now(),{headers:{Authorization:'Bearer '+tok},cache:'no-store'}).catch(()=>{throw new Error('تأكد من الإنترنت')});
+async function rpIdx(){const B=rpBase();if(!B)throw new Error('افتح الرابط اللي وصلك من المطبعة');
+ const r=await fetch(B+'/obj/rpdf/index.json?t='+Date.now(),{cache:'no-store'}).catch(()=>{throw new Error('تأكد من الإنترنت')});
  if(r.status===404)return [];if(!r.ok)throw new Error('خطأ '+r.status);const j=await r.json();return (Array.isArray(j.list)?j.list:[]).filter(x=>x&&x.on!==false&&x.key)}
-async function rpOpen(){if(!(FB&&FB.auth&&FB.auth.currentUser)){toast('سجّل الدخول أولاً');return}
+async function rpOpen(){
  let sc=$('#rpScr');if(sc)sc.remove();sc=document.createElement('div');sc.id='rpScr';
  sc.innerHTML=`<div class="rph"><div class="r1"><b>📚 الملازم الجاهزة</b><button onclick="$('#rpScr').remove()">✕</button></div><input id="rpQ" placeholder="🔍 ابحث باسم الملزمة أو المادة" value="${esc(RP_Q)}"></div><div class="rpch" id="rpCh"></div><div class="rpbd" id="rpBd"><div class="rpe">⏳ جاري التحميل...</div></div>`;
  document.body.appendChild(sc);$('#rpQ').oninput=e=>{RP_Q=e.target.value;rpRender()};
@@ -8363,7 +8368,7 @@ async function rpView(d){rpClose();
   const p1=await st.pdf.getPage(1),vp=p1.getViewport({scale:1});st.ar=vp.height/vp.width;
   $('#rpLd').remove();rpLayout();
  }catch(e){const L=$('#rpLd');if(L)L.innerHTML=`<div>⚠️ ${esc(e.message||'ما گدرت أفتح الملزمة')}</div><button class="btn" onclick="rpView(RPV.d)">🔄 حاول مرة ثانية</button>`}}
-function rpLinkOf(id){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('rp',id);return u.toString()}
+function rpLinkOf(id){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('rp',id);try{const h=new URL(rpBase()).host;if(h)u.searchParams.set('w',h)}catch(e){}return u.toString()}
 function rpClose(){if(RPV){RPV.dead=true;if(RPV.io)RPV.io.disconnect();try{RPV.pdf&&RPV.pdf.destroy()}catch(e){}RPV=null}const v=$('#rpV');if(v)v.remove()}
 function rpLayout(){const st=RPV;if(!st)return;const sc=$('#rpSc'),inn=$('#rpIn');const W=Math.min(sc.clientWidth,900)*st.zoom;
  inn.style.width=(W)+'px';const pw=W-16;
@@ -8390,14 +8395,14 @@ function rpZoom(dir){const st=RPV;if(!st||!st.pdf)return;const Z=[1,1.5,2,3];let
 
 /* زر «القوالب» بالشريط السفلي يصير «الجاهزة» */
 (function(){const b=document.querySelector('#bnav [data-n="tpl"]');if(b){b.dataset.n='rp';b.setAttribute('onclick','rpOpen()');b.innerHTML='<i>📚</i>الجاهزة'}})();
-// فتح الرابط ?rp=... يدخل على الملزمة مباشرة (بعد تسجيل الدخول)
-(function(){let id=null;try{id=new URLSearchParams(location.search).get('rp')}catch(_){}if(!id)return;
- try{const u=new URL(location.href);u.searchParams.delete('rp');history.replaceState(history.state,'',u.toString())}catch(_){}
- const t0=Date.now();const tick=async()=>{const a=document.getElementById('auth');const authUp=a&&a.offsetParent!==null&&getComputedStyle(a).display!=='none';
-  if(!authUp&&FB&&FB.auth&&FB.auth.currentUser&&R2URL){
-   const ob=document.getElementById('obM');if(ob)ob.classList.add('hidden');
-   try{await rpOpen();const d=RPL.find(x=>x.id===id);if(d)rpView(d);else toast('⚠️ هذه الملزمة مو متوفرة حالياً',4000)}catch(e){rpOpen()}return}
-  if(Date.now()-t0<15*60000)setTimeout(tick,800)};setTimeout(tick,2500)})();
+// فتح الرابط ?rp=ID&w=worker — يفتح الملزمة مباشرة بدون تسجيل دخول (rp=all يفتح كل الملازم)
+(function(){let id=null,w=null;try{const q=new URLSearchParams(location.search);id=q.get('rp');w=q.get('w')}catch(_){}
+ if(w&&/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(w)){RP_W='https://'+w;try{localStorage.setItem('rpW',RP_W)}catch(e){}}
+ if(!id)return;
+ try{const u=new URL(location.href);u.searchParams.delete('rp');u.searchParams.delete('w');history.replaceState(history.state,'',u.toString())}catch(_){}
+ const go=async()=>{const ob=document.getElementById('obM');if(ob)ob.classList.add('hidden');
+  try{await rpOpen();if(id==='all')return;const d=RPL.find(x=>x.id===id);if(d)rpView(d);else if(RPL.length)toast('⚠️ هذه الملزمة مو متوفرة حالياً — شوف الملازم الثانية',4000)}catch(e){}};
+ const t0=Date.now();const tick=()=>{if(document.readyState!=='loading'&&rpBase()){go();return}if(Date.now()-t0<15*60000)setTimeout(tick,600)};setTimeout(tick,900)})();
 
 {const _bi=bindInfo;bindInfo=function(){const r=_bi.apply(this,arguments);kidsUI();return r}}
 {const _tp=toolPage;toolPage=function(){if(S.kids)return kidTools();return _tp.apply(this,arguments)}}
