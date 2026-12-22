@@ -8407,6 +8407,21 @@ function rpZoom(dir){const st=RPV;if(!st||!st.pdf)return;const Z=[1,1.5,2,3];let
 {const _bi=bindInfo;bindInfo=function(){const r=_bi.apply(this,arguments);kidsUI();return r}}
 {const _tp=toolPage;toolPage=function(){if(S.kids)return kidTools();return _tp.apply(this,arguments)}}
 {const _ap=applyPick;applyPick=function(img){const T=pTarget;if(T&&T.kind==='kidColor'){closePicker();const o=overlay('🖍️ جاري تحويلها لرسمة تلوين...');kLineArt(img.src).then(r=>{o.remove();kAdd([{kind:'color',src:r.src,word:'',lang:'ar'}])}).catch(()=>{o.remove();kAdd([{kind:'color',src:img.src,word:'',lang:'ar'}])});return}return _ap.apply(this,arguments)}}
+
+/* ===================== 🟢 نشاط التصميم: يوصل للمدير (بدون أي خصم) ===================== */
+const ACTV={t:0,pid:'',tm:null};
+function actSend(extra){try{
+ if(!R2URL||!FB||!FB.auth||!FB.auth.currentUser||!ME||IS_ADMIN||(typeof DEMO!=='undefined'&&DEMO)||!S||S.demo||!S.pid)return;
+ let n=0;try{n=(LIVE&&LIVE.n)||(typeof pagesList==='function'?pagesList().length:0)||0}catch(e){}
+ const body=Object.assign({pid:S.pid,title:S.title||'',subject:S.subject||'',teacher:(S.lock?S.lock.teacher:S.teacher)||'',pages:n,kind:S.kids?'kid':S.hw?'hw':'mlz',name:ME.name||'',phone:ME.phone||''},extra||{});
+ ACTV.t=Date.now();ACTV.pid=S.pid;
+ FB.auth.currentUser.getIdToken().then(tok=>fetch(R2URL.replace(/\/+$/,'')+'/act',{method:'POST',keepalive:true,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body)})).catch(()=>{})}catch(e){}}
+// أول تعديل يوصل بعد ثواني، وبعدها مرة كل ٣ دقائق كحد أقصى (حتى ما يثقل)
+function actSoon(){const now=Date.now();if(!S||!S.pid)return;
+ if(ACTV.pid!==S.pid||now-ACTV.t>180000){clearTimeout(ACTV.tm);ACTV.tm=setTimeout(()=>{ACTV.tm=null;actSend()},5000)}
+ else if(!ACTV.tm){ACTV.tm=setTimeout(()=>{ACTV.tm=null;actSend()},180000-(now-ACTV.t))}}
+{const _sn=saveNow;saveNow=function(){const r=_sn.apply(this,arguments);try{actSoon()}catch(e){}return r}}
+{const _mx=markExported;markExported=async function(){const r=await _mx.apply(this,arguments);try{actSend({dl:1})}catch(e){}return r}}
 </script>
 </body>
 </html>
